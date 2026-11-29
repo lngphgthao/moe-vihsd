@@ -1,5 +1,22 @@
 # Quyết định hiện hành
 
+## D018 — 2026-11-30: original frozen với weighted CE làm đối chứng ViHSD
+
+Theo yêu cầu người dùng, thêm exp-031 kế thừa exp-029 và chỉ đổi task loss/weights
+giống MoE exp-030. Giữ original HF frozen, classifier LR 1e-3, seed 42, batch 16,
+50 epoch, native pooling/dropout, balance coefficient 0 và diagnostics tại best
+validation macro F1. Weights và provenance TRAIN theo D017; không thêm early stopping.
+Implementation loss/model không đổi. Chưa chạy GPU hoặc đăng ký run ID.
+
+So exp-031/029 để xem tác động objective trên original; so exp-031/030 để có mốc
+hai head cùng weighted CE. LR kế thừa screening CE, chưa khẳng định LR tối ưu cho
+weighted CE. Sau đối chiếu này có thể phát triển router bằng screening seed 42,
+chốt objective và giữ head LR/budget cố định trong từng phép so sánh; mỗi lần chỉ
+đổi một yếu tố, experiment ID mới. Không cần MoE phải thắng baseline mới được
+khảo sát router, nhưng kết quả một seed chưa chứng minh cải thiện hoặc specialization.
+Giữ baseline cùng objective và chỉ xác nhận nhiều seed cho ứng viên được giữ;
+test vẫn chờ khóa finalist/protocol.
+
 ## D017 — 2026-11-29: screening weighted CE trên ViHSD frozen
 
 Theo yêu cầu người dùng sau phân tích diagnostics exp-021, thêm exp-030 kế thừa

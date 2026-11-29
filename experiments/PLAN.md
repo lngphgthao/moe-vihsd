@@ -1,5 +1,16 @@
 # Kế hoạch thực nghiệm hiện hành
 
+## Đối chứng weighted CE trên ViHSD — 2026-11-30, D018
+
+Chạy configs/experiments/vihsd/exp-031.yaml: original frozen kế thừa exp-029,
+classifier LR 1e-3, cùng weights TRAIN với exp-030, seed 42, 50 epoch và chọn best
+validation macro F1. Đối chiếu exp-029/031 và exp-030/031 bằng metric, confusion
+và chi phí; không so validation loss khác objective. Chưa chạy GPU/đặt chỗ run ID.
+Sau đó chốt objective cho đợt router screening, không đổi loss đồng thời với router.
+Ưu tiên một thay đổi router mỗi lần thay vì sweep rộng; giữ mốc MoE tương ứng và
+original cùng objective. LR hiện chọn bằng CE chưa bảo đảm tối ưu cho weighted CE.
+Smoke trước full; dùng ID mới đã đối chiếu W&B/storage, giữ artifact và diagnostics.
+
 ## Bước tiếp theo trên ViHSD — 2026-11-29, D017
 
 Ưu tiên một run screening weighted CE: configs/experiments/vihsd/exp-030.yaml,

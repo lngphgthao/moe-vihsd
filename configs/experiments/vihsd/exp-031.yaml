@@ -1,0 +1,8 @@
+# D018: original frozen + weighted CE; đối chiếu exp-029 và MoE exp-030.
+base_config: exp-029.yaml
+experiment_id: exp-031
+seed: 42
+training:
+  loss_type: weighted_cross_entropy
+  # Cùng weights TRAIN và thứ tự CLEAN/OFFENSIVE/HATE của exp-030 (D017).
+  class_weights: [0.403097656643, 4.991282689913, 3.136150234742]
