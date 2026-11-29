@@ -1,0 +1,9 @@
+# D017: đối chiếu weighted CE với exp-021; giữ nguyên model và budget.
+base_config: exp-021.yaml
+experiment_id: exp-030
+seed: 42
+training:
+  loss_type: weighted_cross_entropy
+  # TRAIN local: N=24048, counts=[19886,1606,2556]; w_c=N/(3*n_c).
+  # Thứ tự label_names: CLEAN, OFFENSIVE, HATE. Không dùng validation/test.
+  class_weights: [0.403097656643, 4.991282689913, 3.136150234742]

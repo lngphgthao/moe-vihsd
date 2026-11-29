@@ -1,5 +1,16 @@
 # Kế hoạch thực nghiệm hiện hành
 
+## Bước tiếp theo trên ViHSD — 2026-11-29, D017
+
+Ưu tiên một run screening weighted CE: configs/experiments/vihsd/exp-030.yaml,
+kế thừa exp-021, seed 42, weights từ TRAIN local theo D017. Chỉ đổi task loss/weights;
+giữ 50 epoch, LR head/router 1e-4 và best validation macro F1, chưa early stopping.
+So macro F1, per-class precision/recall/F1 và confusion tại best checkpoint với exp-021.
+Nếu giữ ứng viên, kiểm tra original cùng objective và xác nhận seed sau screening;
+chưa ưu tiên sweep router LR. Smoke trước full, dùng run ID mới đã đối chiếu W&B/storage;
+không dùng allocator CSV chưa gộp từ các session độc lập để tránh trùng tên run cũ.
+Config mới chưa được chạy GPU hoặc đăng ký run ID.
+
 ## Ưu tiên hiện tại — 2026-11-26, D015: frozen encoder, tối ưu MoE head
 
 Người dùng xác nhận stage 0–1 đã chạy. CSV ghi stage 1 completed nhưng verification

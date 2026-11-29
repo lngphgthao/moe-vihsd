@@ -1,5 +1,29 @@
 # Quyết định hiện hành
 
+## D017 — 2026-11-29: screening weighted CE trên ViHSD frozen
+
+Theo yêu cầu người dùng sau phân tích diagnostics exp-021, thêm exp-030 kế thừa
+exp-021 và chỉ đổi task loss sang weighted_cross_entropy với class weights tĩnh.
+Seed 42; giữ frozen pretrained PhoBERT, CLS, E=4/k=2/H=512, LR head/router 1e-4,
+balance coefficient 0.01, batch 16, 50 epoch và chọn best validation macro F1;
+không thêm early stopping. Implementation loss sẵn có, không đổi công thức router.
+
+Weights tính ngày 2026-11-29 từ duy nhất cột label_id của TRAIN local tại
+data/processed/vihsd_segmented/train: N=24048; CLEAN=19886, OFFENSIVE=1606,
+HATE=2556; thứ tự nhãn [CLEAN, OFFENSIVE, HATE]. Dùng w_c=N/(3*n_c), lần lượt
+[0.403097656643, 4.991282689913, 3.136150234742]. SHA256 file
+train/data-00000-of-00001.arrow:
+`b8ae67ba4735461b30767f5780ed451f922c493233a33ede03409521e86c6920`.
+Checksum xác định file đã đếm, không xác minh lại provenance segmentation.
+Trước full trên máy khác cần đối chiếu train counts/label order; weights không
+tự tính lại khi dữ liệu thay đổi. Không dùng validation/test để tính weights.
+
+Giả thuyết: điều chỉnh objective có thể giảm bỏ sót OFFENSIVE/HATE thành CLEAN;
+chưa khẳng định nguyên nhân hoặc bảo đảm tăng macro F1. So exp-030 với exp-021
+chỉ kiểm tra tác động weights trong MoE; nếu giữ ứng viên, cần original với cùng
+weighted CE trước khi kết luận lợi ích MoE. Không so validation loss khác objective
+để chọn ứng viên. Chưa chạy GPU, chưa cấp/đặt chỗ run ID hoặc cập nhật metric CSV.
+
 ## D016 — 2026-11-26: original frozen làm baseline cho MoE frozen
 
 Theo yêu cầu người dùng, thêm exp-024/025/026 (ViANLI), exp-027/028/029 (ViHSD):
