@@ -4,8 +4,8 @@
 
 Đây là thứ tự ưu tiên mới cho đợt phát triển ít tài nguyên, thay thứ tự screening
 rộng ở các mục lịch sử bên dưới. Chạy một yếu tố mỗi lần, không tích Descartes.
-Nhánh weighted CE exp-030/031 được phân tích riêng; exp-032/033 vẫn là config
-weighted CE đã chuẩn bị, không tự dùng chúng làm phép thử CE.
+Nhánh weighted CE exp-030/031 được phân tích riêng. Theo D022, exp-032/033 đã
+chuyển sang CE + masked mean, kế thừa exp-034 để so riêng router LR.
 
 ### Câu hỏi và điều kiện so sánh
 
@@ -99,12 +99,12 @@ quát. Finalist/baseline/seed cuối và statistical protocol phải khóa trư�
 THESIS_SPECIFICATION; kế hoạch10–15 shared seeds cuối chưa được thay bằng B5 ba seed.
 Chưa tạo config mới cho roadmap, chưa đặt chỗ ID, chạy GPU hoặc nhập metric CSV.
 
-## Config router LR đã chuẩn bị — 2026-11-30, D019
+## Config router LR đã chuẩn bị — 2026-11-30, D022 thay D019
 
-ViHSD exp-032/033 kế thừa weighted CE exp-030, router LR 3e-5/3e-4, head LR
-giữ 1e-4. Exp-030 là mốc router LR 1e-4 nếu giữ weighted CE. Hai config mới chưa
-chạy; chờ quyết định loss sau exp-031 trước khi launch. Nếu đổi objective, giữ
-cùng objective cho mốc và các biến thể, không sửa config đã chạy. Smoke trước full,
+ViHSD exp-032/033 kế thừa CE + masked mean exp-034, router LR 3e-5/3e-4, head LR
+giữ 1e-4. Exp-034 là mốc router LR 1e-4 và pooling tạm chọn để phát triển khi run
+này còn đang chạy; chưa suy ra ưu thế nhiều seed. Không đổi objective/pooling giữa
+mốc và biến thể; không sửa config đã chạy. Smoke trước full,
 cấp ID mới đã đối chiếu W&B/storage; ưu tiên exp-032 trước nếu hạn chế tài nguyên.
 
 ## Đối chứng weighted CE trên ViHSD — 2026-11-30, D018

@@ -1,5 +1,17 @@
 # Quyết định hiện hành
 
+## D022 — 2026-11-30: chuyển exp-032/033 sang masked mean và CE
+
+Theo yêu cầu người dùng, sửa hai config chuẩn bị exp-032/033 để kế thừa exp-034
+thay exp-030; đây là thay thế thiết lập weighted CE/CLS dự kiến trong D019.
+Giữ router LR lần lượt 3e-5/3e-4, head LR 1e-4 và toàn bộ thiết lập khác của
+exp-034, gồm masked mean, CE không trọng số (class_weights=null), seed42 và50 epoch.
+Mốc so router LR là exp-034, không phải exp-021/030 khác pooling hoặc objective.
+
+Chưa thấy run/metric exp-032/033 trong artifact và tracker local lúc sửa; không
+tái gán metric cũ. Chưa kiểm tra trạng thái W&B từ xa hoặc launch GPU. Mean pooling
+là anchor phát triển tạm thời trong khi exp-034 đang chạy, chưa khóa finalist.
+
 ## D021 — 2026-11-30: masked mean pooling cho MoE CE trên ViHSD
 
 Theo yêu cầu người dùng, thêm exp-034 kế thừa exp-021 và chỉ đổi pooling từ cls
