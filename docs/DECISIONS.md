@@ -1,5 +1,47 @@
 # Quyết định hiện hành
 
+## D021 — 2026-11-30: masked mean pooling cho MoE CE trên ViHSD
+
+Theo yêu cầu người dùng, thêm exp-034 kế thừa exp-021 và chỉ đổi pooling từ cls
+sang mean. Giữ CE không class weights, frozen PhoBERT-base, head/router LR 1e-4,
+E=4/k=2/H=512, coef=0.01, seed42, batch16, 50 epoch và best validation macro F1.
+Đây là B1 trong roadmap D020; không kế thừa nhánh weighted CE exp-030/032/033.
+
+HeadClassifier hiện tính tổng hidden nhân attention_mask chia số vị trí có mask,
+denominator clamp_min(1). Padding không đóng góp; special tokens có mask=1 vẫn
+được tính. Dùng nguyên implementation này, không đổi thành mean loại special tokens,
+không đổi dropout hoặc gradient/freeze policy. Chưa chạy GPU/đăng ký run ID.
+
+## D020 — 2026-11-30: roadmap thiết kế MoE ít tài nguyên trên ViHSD với CE
+
+Theo yêu cầu người dùng sau thảo luận CE/weighted CE, lập roadmap phát triển CE
+trong experiments/PLAN.md: pooling trước router LR/balance, sau đó k, controls và
+xác nhận shared seeds. Mốc MoE exp-021 và original exp-029; giữ frozen pretrained
+encoder và protocol50 epoch, không chọn bằng test. Nhánh loss exp-030/031 tách riêng;
+exp-032/033 vẫn weighted CE, chưa đổi nội dung hoặc tái gán metric/ID.
+
+Thứ tự mới ưu tiên representation trước tối ưu routing vì cả router và expert nhận
+cùng pooled input; mean pooling là giả thuyết cần thử, chưa phải cải tiến đã chứng minh.
+Controls C1/C2 phải cùng freeze/pooling/CE, không tái dùng controls full fine-tuning.
+Core có8 run screening/control mới và8 run xác nhận development nếu đủ điều kiện
+tái dùng mốc seed42; ablation/ghép/retune tính riêng. Không bắt buộc chạy đủ trần hoặc
+phải có kết quả dương. Không thay kế hoạch final shared seeds/statistical protocol.
+Đây là kế hoạch, chưa triển khai router mới, tạo config tiếp theo hay chạy GPU.
+
+## D019 — 2026-11-30: chuẩn bị hai config router LR với weighted CE
+
+Theo yêu cầu người dùng, thêm exp-032/033 kế thừa exp-030, chỉ đổi router LR
+lần lượt 3e-5/3e-4 so với mốc 1e-4. Giữ head LR 1e-4, seed 42, weights TRAIN
+theo D017, frozen encoder, CLS, E=4/k=2/H=512, balance coefficient 0.01 và budget
+50 epoch, chọn best validation macro F1. Không đổi implementation hoặc thêm router.
+
+Đây là chuẩn bị config với weighted CE, chưa chốt objective cho đợt router;
+người dùng sẽ quyết định sau exp-031. Chưa chạy GPU, đăng ký run ID hay cập nhật CSV.
+Nếu đổi loss trước khi chạy, cần mốc MoE cùng loss để so router LR; không sửa
+exp-030 đã chạy. Config nghiên cứu đã chạy không đổi nội dung dưới cùng experiment ID.
+Nếu chuyển về CE không trọng số, phải đặt cả loss_type=cross_entropy và
+class_weights=null; implementation vẫn áp weights nếu chỉ đổi tên loss.
+
 ## D018 — 2026-11-30: original frozen với weighted CE làm đối chứng ViHSD
 
 Theo yêu cầu người dùng, thêm exp-031 kế thừa exp-029 và chỉ đổi task loss/weights

@@ -45,5 +45,5 @@ slides/
 # Runtime lock for the versioned experiment tracker
 /experiments/experiment_tracker.lock
 artifacts/
-
+figures/
 .aris/

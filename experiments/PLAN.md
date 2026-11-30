@@ -1,5 +1,112 @@
 # Kế hoạch thực nghiệm hiện hành
 
+## Roadmap thiết kế MoE trên ViHSD với CE — 2026-11-30, D020
+
+Đây là thứ tự ưu tiên mới cho đợt phát triển ít tài nguyên, thay thứ tự screening
+rộng ở các mục lịch sử bên dưới. Chạy một yếu tố mỗi lần, không tích Descartes.
+Nhánh weighted CE exp-030/031 được phân tích riêng; exp-032/033 vẫn là config
+weighted CE đã chuẩn bị, không tự dùng chúng làm phép thử CE.
+
+### Câu hỏi và điều kiện so sánh
+
+1. Cấu hình MoE frozen có thể cải thiện chất lượng so với original frozen dưới CE
+   trên ViHSD không? Bằng chứng cần: validation để phát triển, shared-seed confirmation
+   và test sau khóa. Không khẳng định trước MoE thắng hoặc khái quát qua dataset.
+2. Nếu có lợi ích, routing đóng góp gì ngoài representation và capacity? Bằng chứng
+   cần: single-expert controls cùng pooling/expert style, capacity control và ablation
+   trên cấu hình cuối; routing theo class chỉ là mô tả, không chứng minh specialization.
+
+Mốc có sẵn: MoE exp-021 (CE, CLS, E=4,k=2,H=512, head/router LR=1e-4,
+coef=0.01) và original exp-029 (CE, native head, classifier LR=1e-3).
+Đối chiếu manifest/config/data trước khi tái dùng; full fine-tuning C1/C2 cũ không
+thay thế controls frozen. Không chạy lại mốc chỉ để có tên experiment mới.
+
+Thiết lập cố định: pretrained PhoBERT-base/revision đã pin, frozen encoder nhưng
+dropout theo train/eval hiện hành, cùng segmented train/validation/max_length=128,
+CE với class_weights=null, batch16, seed42 để screening, tối đa50 epoch, không
+early stopping, validation mỗi epoch và chọn best macro F1. Giữ head LR=1e-4
+trong các phép thử MoE này; đây là LR kế thừa, chưa bảo đảm tối ưu cho mọi thiết kế.
+Không dùng test. Mỗi full run có experiment/run ID mới và smoke riêng trước launch.
+
+### Năm khối thực nghiệm theo thứ tự
+
+B1 đã có config `configs/experiments/vihsd/exp-034.yaml` (D021), kế thừa exp-021
+và chỉ đổi `model.head.pooling: mean`; chưa chạy GPU hoặc đăng ký run ID.
+
+| Khối | Thử nghiệm và số full run mới | Giữ cố định / mốc | Câu hỏi và quyết định |
+|---|---|---|---|
+| B1 — representation | CLS hiện có so masked mean: 1 run | So exp-021, mọi thông số khác giữ nguyên | Representation frozen đầu vào có hạn chế chất lượng? Mean chỉ là giả thuyết; nếu không cải thiện, giữ CLS. Masked mean hiện bao gồm special tokens có mask=1. |
+| B2 — tối ưu router | Router LR=3e-5,3e-4: 2 run; sau đó coef=0,0.1: 2 run | Chốt pooling sau B1; LR reference=1e-4 và coef reference=0.01. Khi thử coef, giữ LR router đã chọn. | Router cần tốc độ cập nhật khác head không? Auxiliary có giúp F1 không? Thử LR thấp trước; không mặc định LR thấp làm tải đều. Không chọn coef chỉ vì histogram đẹp hơn. |
+| B3 — conditional computation | k=4 so k=2 tại E=4: 1 run | Giữ pooling, LR, coef và expert như anchor sau B2 | Sparse selection có lợi chất lượng/chi phí so all-expert learned mixture? k=4 vẫn có learned weights, không phải uniform averaging. |
+| B4 — controls và ablation | C1:E=1,k=1,H=512 và C2:E=1,k=1,H=2051: 2 run; ablation bổ sung theo claim | Cùng frozen encoder, CE, pooling, activation/dropout và budget của MoE được giữ; controls coef=0 | Lợi ích có vượt một MLP nhỏ và MLP khớp tổng capacity? H2051 chỉ khớp tổng tham số với E4/H512 không shared expert ở d768/C3; không khớp active compute. Nếu thay cấu trúc, tính lại. |
+| B5 — xác nhận | Thêm seed123/2026 cho selected MoE, original và C1/C2: 8 run nếu seed42 của bốn hệ thống tái dùng được | Khóa cấu hình development trước khi chạy; dùng cùng danh sách seed | Báo mean/sample SD,n và paired differences mô tả; ba seed chưa phải xác nhận cuối. Nếu lợi ích chỉ nằm ở seed42, không tiếp tục tuyên bố thiết kế tốt hơn. |
+
+Trong mỗi bước, so từng ứng viên với cùng anchor đã chọn trước launch. Sau khi
+đánh giá toàn bộ ứng viên của bước đó mới chọn anchor bước sau; lưu cả các kết quả
+âm. Đây là search tuần tự có điều kiện, không tìm mọi tương tác hoặc tối ưu toàn cục.
+Nếu ghép các thay đổi chưa từng cùng xuất hiện trong một run, phải chạy cấu hình ghép
+riêng; không cộng các delta F1 để dự báo. Nếu khẳng định một thành phần của cấu hình
+cuối hữu ích, bỏ riêng thành phần đó trên cấu hình cuối để ablate, tái dùng run cũ
+chỉ khi các yếu tố còn lại khớp. Số ablation phụ thuộc thành phần được giữ.
+
+Không kết luận routing hữu ích chỉ vì MoE thắng original: native head khác pooling,
+dropout và capacity. So với C1/C2 mới giúp loại trừ các giải thích này. Controls dùng
+LR kế thừa để giới hạn ngân sách; nếu bất ổn, cần kiểm tra LR phù hợp trước kết luận.
+Không bắt MoE phải thắng original mới được khảo sát, nhưng nếu controls ngang/tốt hơn,
+ưu tiên giải pháp đơn giản và ghi nhận giới hạn của routing.
+
+### Gate, số liệu cần lưu và ngân sách
+
+- Metric quyết định là best validation macro F1; xem thêm per-class precision/recall/F1,
+  confusion, predicted counts, curve và các epoch lân cận best. Không tự đặt ngưỡng
+  significance từ một seed; chênh lệch nhỏ/đỉnh đơn lẻ là chưa rõ, có thể xác nhận thêm
+  một seed trước khi mở rộng search. Validation đã dùng nhiều lần có selection bias.
+- Routing tại best: assignment share, coverage, mean probabilities và entropy theo class.
+  Chỉ kết luận tải ở split/checkpoint quan sát được; cân bằng không đồng nghĩa F1 tốt.
+- Lưu full run hoặc tối thiểu manifest, resolved config, labels, summary, metrics JSONL,
+  console và diagnostics/validation.json; giữ best weights/HF config/source nếu có.
+  Đối chiếu confusion tính lại với summary để tránh dùng nhầm diagnostics run khác.
+- Đo elapsed time/VRAM cùng scope, total/trainable/head parameters và ghi ngân sách
+  tuning của mỗi head. Một seed chỉ dùng screening, không suy ra significance.
+- Gói đầu tiên: 3 full run mới (mean pooling, router LR thấp, router LR cao trên
+  pooling đã chọn); không cần đợi exp-031 để bắt đầu nhánh CE. Nếu cả ba không cho
+  tín hiệu đáng giữ, xem lại lỗi/representation trước khi tự động mở rộng grid.
+- Core B1–B4: tối đa8 full run mới trước ablation/ghép; B5 thêm8, tổng16 nếu đủ điều
+  kiện tái dùng mốc. Đây là trần planning, không phải quota phải chạy hết; smoke và
+  retry dùng ID riêng. Ablation, retune hoặc config ghép chưa được tính trong16.
+- Exp-021/030 từng ghi khoảng3.84 giờ T4 từ data preparation tới diagnostics mỗi run.
+  Dự toán thô: 3 run khoảng11.5 giờ; 8 run khoảng30.7 giờ; 16 run khoảng61.4 giờ phiên
+  GPU. Không phải kernel GPU time hoặc cam kết runtime: controls/k=4/khác máy có thể
+  lệch. Nếu không đủ ngân sách, giảm số nhánh optional, không hạ epoch riêng cho ứng viên.
+
+### Chỉ mở các nhánh sau khi core có tín hiệu hoặc một giả thuyết lỗi cụ thể
+
+| Ưu tiên sau core | Thành phần | Phép thử tối thiểu và giới hạn |
+|---|---|---|
+| 1 | Residual | false→true: 1 run, giữ mọi yếu tố khác; kiểm tra giá trị của đường giữ representation gốc. |
+| 2 | Số expert E | 4→2 hoặc8, từng run giữ H512,k2; thay capacity. E2/k2 dùng tất cả expert, không còn sparse selection. Cập nhật capacity control nếu giữ thiết kế mới. |
+| 3 | Capacity/regularization expert | H512→256 hoặc1024 khi có lý do về capacity; dropout0.1→0.2 nếu curve gợi ý overfit. Chỉ chọn một nhánh, không chạy mọi tổ hợp. |
+| 4 | Shared expert | Thêm một MLP luôn hoạt động; tăng total/active compute, cần control tương ứng. Không thêm cùng lúc với residual. |
+| Hoãn | Activation hoặc router mới | GELU/ReLU/SiLU đã hỗ trợ nhưng ưu tiên thấp. Scoring hiện chỉ linear, selection chỉ top-k; router MLP/cosine/noise cần thiết kế và implementation/test/decision mới trước config. |
+
+Không ưu tiên top-1 trong đợt này: normalized selected weight bằng1 khiến task loss
+không có gradient hữu ích tới router qua weight; hard indices không khả vi. So top1
+với top2 dưới implementation hiện tại không chỉ thay sparsity. Không tự đổi estimator.
+
+Sau development, chỉ mở weighted CE cho shortlist nếu nhánh loss cung cấp lý do rõ.
+Chuyển sang ViANLI là kiểm tra phạm vi sau khi chốt hướng ViHSD, chưa suy ra tính tổng
+quát. Finalist/baseline/seed cuối và statistical protocol phải khóa trước test theo
+THESIS_SPECIFICATION; kế hoạch10–15 shared seeds cuối chưa được thay bằng B5 ba seed.
+Chưa tạo config mới cho roadmap, chưa đặt chỗ ID, chạy GPU hoặc nhập metric CSV.
+
+## Config router LR đã chuẩn bị — 2026-11-30, D019
+
+ViHSD exp-032/033 kế thừa weighted CE exp-030, router LR 3e-5/3e-4, head LR
+giữ 1e-4. Exp-030 là mốc router LR 1e-4 nếu giữ weighted CE. Hai config mới chưa
+chạy; chờ quyết định loss sau exp-031 trước khi launch. Nếu đổi objective, giữ
+cùng objective cho mốc và các biến thể, không sửa config đã chạy. Smoke trước full,
+cấp ID mới đã đối chiếu W&B/storage; ưu tiên exp-032 trước nếu hạn chế tài nguyên.
+
 ## Đối chứng weighted CE trên ViHSD — 2026-11-30, D018
 
 Chạy configs/experiments/vihsd/exp-031.yaml: original frozen kế thừa exp-029,

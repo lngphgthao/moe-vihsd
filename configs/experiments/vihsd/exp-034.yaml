@@ -1,0 +1,7 @@
+# D021: masked mean thay CLS; chỉ đổi pooling so với MoE CE exp-021.
+base_config: exp-021.yaml
+experiment_id: exp-034
+model:
+  head:
+    # Trung bình các vị trí attention_mask=1, gồm special tokens còn hiệu lực.
+    pooling: mean

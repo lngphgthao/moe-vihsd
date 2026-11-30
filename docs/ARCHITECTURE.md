@@ -2,6 +2,10 @@
 
 Cập nhật sau refactor ngày 2026-11-22. Chỉ có dense encoder và hai loại head.
 
+Sơ đồ đối chiếu source và cấu hình ViHSD ngày 2026-11-30:
+[Mermaid preview](../figures/current-implementation.md),
+[source .mmd](../figures/current-implementation.mmd).
+
 ## Frozen-head screening — 2026-11-26, D015
 
 Theo D016, bổ sung baseline original frozen exp-024..029 và hai group
