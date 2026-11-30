@@ -1,5 +1,22 @@
 # Quyết định hiện hành
 
+## D023 — 2026-12-01: ablation balance-loss sau screening router LR trên ViHSD
+
+Thêm exp-035 và exp-036 kế thừa exp-032, chỉ đổi
+`routing.balance_loss_coef` lần lượt thành 0.0 và 0.1 so với mốc 0.01 của
+exp-032. Exp-032 là anchor phát triển tạm thời vì router LR=3e-5 có macro F1,
+accuracy và weighted F1 tốt hơn trong screening seed42; chênh macro F1 với
+exp-033 (3e-4) chỉ 0.011 điểm phần trăm, nên đây chưa là kết luận nhiều seed.
+
+Giữ frozen PhoBERT-base, MoE E=4/k=2/H=512, masked mean, CE không trọng số,
+head LR=1e-4, router LR=3e-5, batch16, seed42 và budget50 epoch. Khi coef=0,
+router top-2 vẫn nhận task gradient qua trọng số mixture đã chọn; run này là
+ablation bỏ auxiliary balance loss, không phải router bị tắt. Không đổi router,
+pooling, loss hay LR đồng thời. Chọn bằng best validation macro F1, xem kèm
+accuracy/weighted F1, per-class F1 và diagnostics tải/probability tại checkpoint
+tốt nhất; không chọn chỉ vì histogram cân bằng hơn. Chưa cấp run ID, chạy GPU,
+hoặc khóa finalist.
+
 ## D022 — 2026-11-30: chuyển exp-032/033 sang masked mean và CE
 
 Theo yêu cầu người dùng, sửa hai config chuẩn bị exp-032/033 để kế thừa exp-034

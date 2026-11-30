@@ -1,0 +1,5 @@
+# D023: stronger balance regularization; inherits the selected router-LR anchor exp-032.
+base_config: exp-032.yaml
+experiment_id: exp-036
+routing:
+  balance_loss_coef: 0.1
