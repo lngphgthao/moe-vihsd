@@ -1,0 +1,11 @@
+# D025: fine-tune toàn mô hình từ best checkpoint exp-035.
+base_config: exp-035.yaml
+experiment_id: exp-038
+model:
+  freeze_backbone: false
+training:
+  # Điền đường dẫn khi chạy bằng --set training.initial_checkpoint=...
+  initial_checkpoint: null
+  # LR encoder thấp; giữ LR head/router của anchor exp-035.
+  learning_rate: 1.0e-05
+  epochs: 7

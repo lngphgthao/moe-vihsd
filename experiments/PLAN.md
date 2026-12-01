@@ -1,5 +1,14 @@
 # Kế hoạch thực nghiệm hiện hành
 
+## Fine-tuning toàn mô hình tiếp từ exp-035 — 2026-12-01, D025
+
+Theo góp ý thầy, exp-038 kế thừa cấu hình ViHSD exp-035 và khởi tạo từ best
+checkpoint exp-035. Mở encoder và train toàn bộ tham số; dùng encoder LR=1e-5,
+head LR=1e-4, router LR=3e-5, thêm 7 epoch và chọn best validation macro F1.
+Checkpoint truyền vào `training.initial_checkpoint` khi chạy. Đây là pha tiếp nối
+trọng số mới với optimizer mới, không resume trạng thái optimizer. Không dùng test;
+giữ nguyên artifact/checkpoint exp-035 và đăng ký run ID mới sau đối chiếu storage/W&B.
+
 ## Roadmap thiết kế MoE trên ViHSD với CE — 2026-11-30, D020
 
 Đây là thứ tự ưu tiên mới cho đợt phát triển ít tài nguyên, thay thứ tự screening

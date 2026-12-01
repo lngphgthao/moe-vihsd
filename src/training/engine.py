@@ -256,6 +256,14 @@ def run_training(config, config_path, overrides, run_id=None, *, tracker=None):
                        "label_mapping": {str(k): v for k, v in bundle.label_mapping.items()}})
             artifacts.manifest["data_provenance"] = bundle.provenance
             model = build_model(config["model"], num_labels=bundle.num_labels).to(device)
+            initial_checkpoint = config["training"].get("initial_checkpoint")
+            if initial_checkpoint:
+                checkpoint_path = os.path.expanduser(str(initial_checkpoint))
+                if not os.path.isfile(checkpoint_path):
+                    raise FileNotFoundError(f"Initial checkpoint not found: {checkpoint_path}")
+                model.load_state_dict(load_file(checkpoint_path, device=str(device)))
+                artifacts.manifest["initial_checkpoint"] = os.path.abspath(checkpoint_path)
+                print(f"Initialized model weights from: {checkpoint_path}")
             native_config = model.model.config if hasattr(model, "model") else model.encoder.config
             write_json(artifacts.path / "hf_config.json", native_config.to_dict())
             artifacts.manifest["model_revision"] = getattr(native_config, "_commit_hash", None)

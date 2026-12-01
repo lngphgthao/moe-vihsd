@@ -24,6 +24,8 @@ Group chạy với ID tường minh trùng artifact sẽ dừng thay vì ghi đ�
 Model chỉ nhận backbone/revision/freeze_backbone và head.type original hoặc moe.
 MoE tách router.scoring=linear, router.selection=top_k, router.top_k khỏi expert settings.
 Trainer nhận routing.balance_loss_coef; head trả balance_loss thô.
+Có thể khởi tạo một run mới từ checkpoint weights bằng `training.initial_checkpoint`
+(định dạng safetensors); optimizer luôn được tạo mới.
 
 Chưa có finalist. Khi khóa, tạo configs/finalists/<dataset>/exp-NNN.yaml là config đầy đủ
 của experiment, thêm finalization: {locked: true, locked_at: <ngày>, selection_reason: <lý do>,

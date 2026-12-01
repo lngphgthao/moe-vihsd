@@ -136,6 +136,18 @@ Script từ chối ghi đè dataset đã tồn tại. Máy hiện tại đã gi�
 
 ## Chạy
 
+Fine-tune toàn mô hình tiếp từ best checkpoint ViHSD exp-035 bằng exp-038. Xác định
+đúng checkpoint theo `resolved_config.yaml`/manifest vì tên thư mục artifact exp-035
+và exp-036 từng bị đảo. Truyền đường dẫn `checkpoints/best.safetensors` của run exp-035:
+
+```powershell
+python train.py --config configs/experiments/vihsd/exp-038.yaml --set 'training.initial_checkpoint=D:/path/to/best.safetensors' --smoke-test
+```
+
+Nếu smoke đạt, đối chiếu run ID mới với W&B và storage, rồi chạy full bằng chính config
+và checkpoint đó cùng `--no-smoke-test --run-id <run-id-mới>`. Smoke và full là hai run
+khác ID; không dùng test ở bước này.
+
 ```bash
 python train.py --config configs/experiments/vianli/exp-003.yaml --run-id run-010 --smoke-test
 python train.py --config configs/experiments/vianli/exp-004.yaml --run-id run-004 --no-smoke-test

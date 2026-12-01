@@ -1,5 +1,19 @@
 # Quyết định hiện hành
 
+## D025 — 2026-12-01: fine-tune toàn mô hình từ best checkpoint exp-035
+
+Chuẩn bị ViHSD exp-038 kế thừa exp-035, nạp toàn bộ state dict từ best checkpoint
+đã lưu rồi tiếp tục train cả PhoBERT encoder, router và experts/classifier. Mở
+`model.freeze_backbone=false`; dùng encoder LR=1e-5, giữ head LR=1e-4 và router
+LR=3e-5, CE không trọng số, masked mean, coef=0, seed42, batch16 và 7 epoch.
+Checkpoint path để trống và truyền qua CLI khi chạy. Optimizer mới được tạo sau khi
+nạp weights; optimizer/scheduler state của run exp-035 không được tiếp tục.
+
+Đây là giai đoạn fine-tuning mới, không gộp metric với exp-035 hay sửa checkpoint
+gốc. Chọn checkpoint bằng validation macro F1; test chỉ sau khi khóa finalist.
+Chưa xác minh checkpoint path/nội dung, đối chiếu W&B/storage, cấp run ID, cập nhật
+tracker, chạy smoke hoặc launch GPU.
+
 ## D024 — 2026-12-01: top-k=4 control sau balance-loss screening trên ViHSD
 
 Thêm exp-037 kế thừa exp-035 và chỉ đổi `model.head.router.top_k` từ 2 thành 4.

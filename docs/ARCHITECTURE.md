@@ -1,5 +1,12 @@
 # Architecture hiện hành
 
+## Khởi tạo train từ checkpoint
+
+Trainer có thể nhận `training.initial_checkpoint` là đường dẫn tới state dict
+Safetensors. Sau khi dựng đúng model từ config và trước khi tạo optimizer, trainer
+nạp state dict đầy đủ với strict key matching. Optimizer luôn mới; đây là khởi tạo
+fine-tuning, không resume optimizer/scheduler. Artifact manifest lưu đường dẫn nguồn.
+
 Cập nhật sau refactor ngày 2026-11-22. Chỉ có dense encoder và hai loại head.
 
 Sơ đồ đối chiếu source và cấu hình ViHSD ngày 2026-11-30:
