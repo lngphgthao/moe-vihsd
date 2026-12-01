@@ -150,6 +150,12 @@ Thử giảm riêng head LR bằng exp-039, vẫn truyền cùng checkpoint kh�
 python train.py --config configs/experiments/vihsd/exp-039.yaml --set 'training.initial_checkpoint=D:/path/to/best.safetensors' --smoke-test
 ```
 
+Exp-040 giữ head/router LR=3e-5 và giảm encoder LR xuống 3e-6:
+
+```powershell
+python train.py --config configs/experiments/vihsd/exp-040.yaml --set 'training.initial_checkpoint=D:/path/to/best.safetensors' --smoke-test
+```
+
 Nếu smoke đạt, đối chiếu run ID mới với W&B và storage, rồi chạy full bằng chính config
 và checkpoint đó cùng `--no-smoke-test --run-id <run-id-mới>`. Smoke và full là hai run
 khác ID; không dùng test ở bước này.

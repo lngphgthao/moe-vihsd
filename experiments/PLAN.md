@@ -1,5 +1,13 @@
 # Kế hoạch thực nghiệm hiện hành
 
+## Follow-up exp-040 — 2026-12-02
+
+Kế thừa exp-039 và giảm riêng encoder LR 1e-5→3e-6; giữ head/router LR=3e-5,
+checkpoint exp-035, seed, dữ liệu, budget và checkpoint rule. Chỉ diễn giải như
+phép so LR encoder nếu exp-039 đã chạy với cùng checkpoint/protocol. So curves,
+best validation macro F1 và generalization gap; không dùng test để chọn. Chưa cấp
+run ID.
+
 ## Follow-up exp-039 — 2026-12-02
 
 Chạy `configs/experiments/vihsd/exp-039.yaml` từ cùng best checkpoint exp-035 như

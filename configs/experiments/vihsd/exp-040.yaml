@@ -1,0 +1,5 @@
+# D027: giảm encoder LR so với exp-039; giữ nguyên LR head/router.
+base_config: exp-039.yaml
+experiment_id: exp-040
+training:
+  learning_rate: 3.0e-06

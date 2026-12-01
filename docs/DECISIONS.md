@@ -1,5 +1,14 @@
 # Quyết định hiện hành
 
+## D027 — 2026-12-02: giảm encoder LR khi fine-tune toàn mô hình
+
+Thêm ViHSD exp-040 kế thừa exp-039 và chỉ giảm `training.learning_rate` (encoder)
+từ 1e-5 xuống 3e-6. Giữ head/router LR=3e-5, khởi tạo từ cùng best checkpoint
+exp-035, encoder mở, CE, mean pooling, coef=0, seed42, batch16 và 7 epoch. Đây là
+bước tiếp theo trong chuỗi kiểm tra overfit của exp-038; so với exp-039, chỉ đổi
+encoder LR. Chọn best bằng validation macro F1, không dùng test. Chưa cấp run ID
+hoặc chạy; đối chiếu checkpoint, W&B/storage và exp-039 trước khi launch.
+
 ## D026 — 2026-12-02: giảm head LR khi fine-tune tiếp từ exp-035
 
 Thêm exp-039 kế thừa exp-038 và chỉ giảm `training.head_learning_rate` từ 1e-4
