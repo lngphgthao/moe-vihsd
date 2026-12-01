@@ -1,0 +1,7 @@
+# D024: dense learned-mixture control; only changes selection size from exp-035.
+base_config: exp-035.yaml
+experiment_id: exp-037
+model:
+  head:
+    router:
+      top_k: 4

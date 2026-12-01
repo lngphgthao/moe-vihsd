@@ -1,5 +1,23 @@
 # Quyết định hiện hành
 
+## D024 — 2026-12-01: top-k=4 control sau balance-loss screening trên ViHSD
+
+Thêm exp-037 kế thừa exp-035 và chỉ đổi `model.head.router.top_k` từ 2 thành 4.
+Với bốn expert, đây là dense learned mixture: mọi expert chạy cho mỗi example, còn
+router vẫn sinh softmax weights học được. Giữ coef=0, frozen PhoBERT-base, masked
+mean, CE không trọng số, E=4/H=512, head LR=1e-4, router LR=3e-5, batch16,
+seed42 và budget50 epoch.
+
+Artifact của balance-loss screening xác nhận exp-035 (coef=0) có macro F1 cao nhất
+ở seed42, nên được dùng làm anchor theo selection metric đã công bố. Tuy nhiên hai
+thư mục artifact tải về exp-035/036 bị đảo tên: nhận diện theo `manifest.json` và
+`resolved_config.yaml`, không theo tên thư mục. Exp-035 có routing lệch; điều này
+là quan sát để kiểm tra đóng góp của sparsity, không phải lý do chọn coef khác hoặc
+kết luận collapse luôn có hại. So exp-037 với exp-035 bằng best validation macro F1
+và báo kèm accuracy/weighted/per-class F1, diagnostics routing và chi phí. Không
+so compute như latency; scope chi phí engine khác inference benchmark. Chưa cấp run
+ID, chạy GPU hoặc khóa finalist.
+
 ## D023 — 2026-12-01: ablation balance-loss sau screening router LR trên ViHSD
 
 Thêm exp-035 và exp-036 kế thừa exp-032, chỉ đổi

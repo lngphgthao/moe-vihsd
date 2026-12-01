@@ -37,7 +37,7 @@ và chỉ đổi `model.head.pooling: mean`; chưa chạy GPU hoặc đăng ký 
 |---|---|---|---|
 | B1 — representation | CLS hiện có so masked mean: 1 run | So exp-021, mọi thông số khác giữ nguyên | Representation frozen đầu vào có hạn chế chất lượng? Mean chỉ là giả thuyết; nếu không cải thiện, giữ CLS. Masked mean hiện bao gồm special tokens có mask=1. |
 | B2 — tối ưu router | Router LR=3e-5,3e-4 đã screen; coef=0,0.1 là exp-035/036 tiếp theo | Pooling=mean; router LR=3e-5 từ exp-032 là anchor screening, coef reference=0.01. Khi thử coef, giữ LR router đã chọn. | Router cần tốc độ cập nhật khác head không? Auxiliary có giúp F1 không? Chênh macro F1 LR còn cần nhiều seed; không chọn coef chỉ vì histogram đẹp hơn. |
-| B3 — conditional computation | k=4 so k=2 tại E=4: 1 run | Giữ pooling, LR, coef và expert như anchor sau B2 | Sparse selection có lợi chất lượng/chi phí so all-expert learned mixture? k=4 vẫn có learned weights, không phải uniform averaging. |
+| B3 — conditional computation | exp-037: k=4 so k=2 tại E=4 | Kế thừa exp-035 (mean, CE, router LR=3e-5, coef=0) và chỉ đổi k | Sparse selection có lợi chất lượng/chi phí so all-expert learned mixture? k=4 vẫn có learned weights, không phải uniform averaging. |
 | B4 — controls và ablation | C1:E=1,k=1,H=512 và C2:E=1,k=1,H=2051: 2 run; ablation bổ sung theo claim | Cùng frozen encoder, CE, pooling, activation/dropout và budget của MoE được giữ; controls coef=0 | Lợi ích có vượt một MLP nhỏ và MLP khớp tổng capacity? H2051 chỉ khớp tổng tham số với E4/H512 không shared expert ở d768/C3; không khớp active compute. Nếu thay cấu trúc, tính lại. |
 | B5 — xác nhận | Thêm seed123/2026 cho selected MoE, original và C1/C2: 8 run nếu seed42 của bốn hệ thống tái dùng được | Khóa cấu hình development trước khi chạy; dùng cùng danh sách seed | Báo mean/sample SD,n và paired differences mô tả; ba seed chưa phải xác nhận cuối. Nếu lợi ích chỉ nằm ở seed42, không tiếp tục tuyên bố thiết kế tốt hơn. |
 
@@ -97,8 +97,8 @@ Sau development, chỉ mở weighted CE cho shortlist nếu nhánh loss cung c�
 Chuyển sang ViANLI là kiểm tra phạm vi sau khi chốt hướng ViHSD, chưa suy ra tính tổng
 quát. Finalist/baseline/seed cuối và statistical protocol phải khóa trước test theo
 THESIS_SPECIFICATION; kế hoạch10–15 shared seeds cuối chưa được thay bằng B5 ba seed.
-Đã tạo config B2 exp-035/036 theo D023; chưa đặt chỗ run ID, chạy GPU hoặc nhập
-metric CSV cho hai run này.
+Đã tạo config B2 exp-035/036 theo D023 và exp-037 cho B3 theo D024; chưa đặt chỗ
+run ID, chạy GPU hoặc nhập metric CSV cho exp-037.
 
 ## Config router LR đã chuẩn bị — 2026-11-30, D022 thay D019
 
