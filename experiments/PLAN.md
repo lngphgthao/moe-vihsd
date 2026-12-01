@@ -1,5 +1,12 @@
 # Kế hoạch thực nghiệm hiện hành
 
+## Follow-up exp-039 — 2026-12-02
+
+Chạy `configs/experiments/vihsd/exp-039.yaml` từ cùng best checkpoint exp-035 như
+exp-038, chỉ giảm head LR 1e-4→3e-5. Giữ encoder/router LR, seed, dữ liệu, budget
+và checkpoint rule. So đường cong train/validation và best validation macro F1 với
+exp-038; không dùng test để chọn. Đây là một run screening, chưa đăng ký run ID.
+
 ## Fine-tuning toàn mô hình tiếp từ exp-035 — 2026-12-01, D025
 
 Theo góp ý thầy, exp-038 kế thừa cấu hình ViHSD exp-035 và khởi tạo từ best

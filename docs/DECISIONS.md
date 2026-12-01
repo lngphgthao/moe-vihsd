@@ -1,5 +1,22 @@
 # Quyết định hiện hành
 
+## D026 — 2026-12-02: giảm head LR khi fine-tune tiếp từ exp-035
+
+Thêm exp-039 kế thừa exp-038 và chỉ giảm `training.head_learning_rate` từ 1e-4
+xuống 3e-5. Giữ encoder LR=1e-5, router LR=3e-5, checkpoint khởi tạo exp-035,
+CE, mean pooling, coef=0, seed42, batch16 và 7 epoch. Lý do: exp-038 đạt best
+validation macro F1=0.65374 ở epoch6 nhưng train macro F1 đã là 0.92365; epoch7
+train macro F1 tăng lên 0.93814 trong khi validation giảm còn 0.63841. Đây là dấu
+hiệu overfit; giảm riêng head LR để kiểm tra cập nhật experts/classifier có quá mạnh
+hay không. Kết quả exp-038 cao hơn checkpoint exp-035 (0.61804) nhưng thấp hơn các
+full-finetuning runs exp-011/015/016/017 hiện có.
+
+Dùng cùng `training.initial_checkpoint` như exp-038; artifact local ghép run-059 với
+exp-035, nhưng trước launch cần xác nhận `experiment_id` bên trong đúng checkpoint
+được mount do từng có cảnh báo nhãn thư mục exp-035/036 bị đảo. Optimizer tạo mới.
+Chọn checkpoint bằng validation macro F1, chưa dùng test. Chưa cấp run ID hoặc chạy
+exp-039; đối chiếu W&B/storage trước khi launch.
+
 ## D025 — 2026-12-01: fine-tune toàn mô hình từ best checkpoint exp-035
 
 Chuẩn bị ViHSD exp-038 kế thừa exp-035, nạp toàn bộ state dict từ best checkpoint

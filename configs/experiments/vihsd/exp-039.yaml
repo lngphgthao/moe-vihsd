@@ -1,0 +1,5 @@
+# D026: fine-tune tiếp từ exp-035, chỉ giảm head LR so với exp-038.
+base_config: exp-038.yaml
+experiment_id: exp-039
+training:
+  head_learning_rate: 3.0e-05
