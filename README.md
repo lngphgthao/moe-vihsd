@@ -39,7 +39,7 @@ nguyên tại `experiments/archive/experiment_tracker_2026-11-26.csv`; không t�
 ID lịch sử. Allocator không đọc archive, cần đối chiếu archive khi cấp ID tường minh.
 
 Chưa chạy các config mới trên GPU. 50 epoch là budget screening, chưa bảo đảm hội tụ
-hoặc F1 tăng. Chọn bằng validation; test chỉ sau khóa finalist. Các mục full fine-tuning
+hoặc F1 tăng. Chọn cấu hình bằng validation; không dùng test để chọn. Các mục full fine-tuning
 giai đoạn 0–1 bên dưới giữ để đối chiếu, không đổi config đã chạy.
 
 ## Chạy PhoBERT-base original
@@ -184,24 +184,17 @@ console, checkpoint và diagnostics. W&B và artifact local cùng liên kết ru
 để lưu ra ổ khác; khi W&B lỗi, local logging vẫn tiếp tục và `wandb_sync=pending`.
 Các score dùng thang 0–1; thiếu metric giữ trống.
 
-Test có thể chạy trên bất kỳ run full đã completed bằng đúng config experiment, hoặc
-trên finalist đã khóa. Đây là đánh giá cuối trên test set; không dùng kết quả để chọn
-config/checkpoint. Không có finalist mặc định. Ví dụ đánh giá run từ config thử nghiệm:
+Test có thể chạy từ checkpoint của bất kỳ run full đã completed. Evaluator tự dùng
+`resolved_config.yaml`, HF config và checkpoint trong artifact run; không cần finalist
+config và không cập nhật tracker CSV/W&B. Lưu ý test là holdout; không dùng kết quả để
+chọn config/checkpoint.
 
 ```bash
-python evaluate.py --run-dir runs/<run_id> --config configs/experiments/<dataset>/<experiment_id>.yaml --final-evaluation
+python evaluate.py --run-dir runs/<run_id>
 ```
 
-Khi đã khóa finalist, có thể tiếp tục dùng tên option cũ:
-
-```bash
-python evaluate.py --run-dir runs/<run_id> --finalist-config configs/finalists/<dataset>/<experiment_id>.yaml --final-evaluation
-```
-
-Evaluator resolve overlay và kiểm tra fingerprint config/experiment khớp run; nếu config
-có `finalization.locked`, evaluator còn kiểm tra seed/date/reason/seed set. Nó dựng model
-từ HF config đã lưu và nạp checkpoint; không tìm “latest run” và không dùng config nền
-hiện tại để dựng lại model.
+Evaluator từ chối run chưa completed/full, không tìm “latest run”, không ghi đè test đã
+có; chạy lại sẽ đọc và in kết quả đã lưu. Kết quả nằm trong `evaluation/` của run.
 
 ## Notebook chạy baseline PhoBERT trên Kaggle/Colab
 
@@ -225,8 +218,7 @@ Các group stage0 theo dataset chỉ còn seed 123/2026 để không lặp seed 
 
 Aggregate ghi `runs.csv`, `summary.csv` và `summary.md` dưới `RUNS_DIR/analysis`; tracker
 được copy vào output của phiên. Khi retry hoặc đổi storage/session, đối chiếu tracker,
-artifacts và W&B rồi dùng ID mới. Test set chỉ chạy qua cell `evaluate.py` sau khi finalist
-và seed đã khóa.
+artifacts và W&B rồi dùng ID mới. Test set chạy qua `evaluate.py` trên checkpoint đã lưu.
 
 CSV dùng OS-backed FileLock có chờ tối đa 30 giây; file .lock có thể còn sau khi nhả khóa,
 không xóa nó trong khi worker đang chạy. Lock này dùng cho cùng filesystem, không phải

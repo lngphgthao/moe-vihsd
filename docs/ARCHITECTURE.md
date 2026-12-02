@@ -178,7 +178,7 @@ Evaluator kiểm tra mapping và fingerprint dữ liệu/tokenizer so với run 
 
 Theo D012, logging.use_tracker=true là mặc định. Train/group đăng ký run planned,
 manifest chuyển running, engine cập nhật best validation và completed/failed; evaluate
-chỉ bổ sung test metrics sau khi khóa finalist. update_tracker chuẩn hóa dataset dict
+chỉ ghi artifact test local, không cập nhật tracker/W&B. update_tracker chuẩn hóa dataset dict
 thành dataset ID và model thành backbone/architecture/variant trước khi ghi cột scalar.
 
 Tracker đọc-sửa-ghi dưới FileLock dùng khóa OS, chờ tối đa 30 giây; CSV được flush/fsync
@@ -226,12 +226,9 @@ Summary ghi best epoch/step, metric chọn, checkpoint và chi phí đo với đ
 Lỗi giữ log/artifact, cập nhật failed và kết thúc W&B phù hợp. status, verification và
 wandb_sync tách riêng. W&B lỗi vẫn giữ local run; thư mục W&B offline cần sync riêng khi có mạng.
 
-Evaluate yêu cầu run-dir, config experiment hoặc finalist và final-evaluation. Chỉ nhận
-completed/full có experiment ID và config fingerprint khớp; nếu config finalist đã khóa,
-seed phải nằm trong tập khóa cùng ngày/lý do khóa. Overlay được resolve qua load_config.
-Không có latest-run fallback, không ghi đè test đã có. Kết quả test ghi local; W&B
-summary cập nhật khi có linkage online. CSV cập nhật khi resolved config của run bật
-logging.use_tracker (mặc định).
+Evaluate chỉ cần run-dir, tự đọc resolved config, HF config và checkpoint đã lưu. Chỉ
+nhận completed/full; không có latest-run fallback, không ghi đè test đã có. Nếu kết quả
+đã tồn tại, CLI in lại kết quả đó. Evaluation ghi local và không cập nhật CSV/W&B.
 
 Aggregation chỉ đọc schema artifact mới, giữ validation/test riêng và missing là missing.
 Mean/sample SD nhóm theo experiment và fingerprint config (không gồm seed), chỉ full

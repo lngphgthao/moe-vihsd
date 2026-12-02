@@ -1,5 +1,4 @@
-"""Kiểm tra CLI train, artifact, W&B lỗi, checkpoint và final-evaluation offline."""
-import copy
+"""Kiểm tra CLI train, artifact, W&B lỗi, checkpoint và test evaluation offline."""
 import csv
 import json
 import os
@@ -106,25 +105,15 @@ class TestRunPipeline(unittest.TestCase):
                 else:
                     self.assertFalse(tracker.exists())
                     self.assertFalse(tracker.with_suffix(".lock").exists())
-                finalist = copy.deepcopy(config)
-                finalist["finalization"] = {"locked": True, "locked_at": "2026-11-22", "selection_reason": "offline test only", "seeds": [42]}
-                lockfile = Path(directory) / "finalist.yaml"
-                lockfile.write_text(yaml.safe_dump(finalist), encoding="utf-8")
-                bad = copy.deepcopy(finalist)
-                bad["model"]["freeze_backbone"] = True
-                lockfile.write_text(yaml.safe_dump(bad), encoding="utf-8")
-                with self.assertRaisesRegex(ValueError, "Evaluation config"):
-                    evaluate.evaluate_run(path, lockfile, tracker=tracker)
-                experiment_overlay = Path(directory) / "experiment.yaml"
-                experiment_overlay.write_text(yaml.safe_dump({"base_config": "config.yaml"}), encoding="utf-8")
                 with patch.object(evaluate, "prepare_run_data", return_value=bundle):
-                    result = evaluate.evaluate_run(path, experiment_overlay, tracker=tracker)
+                    result = evaluate.evaluate_run(path)
                 self.assertEqual(result["split"], "test")
-                self.assertEqual(result["seed_set"], [42])
                 self.assertTrue((path / "evaluation/predictions.json").exists())
-                with self.assertRaises(FileExistsError):
-                    evaluate.evaluate_run(path, experiment_overlay, tracker=tracker)
+                repeated = evaluate.evaluate_run(path)
+                self.assertEqual(repeated, result)
                 if use_tracker:
+                    row = list(csv.DictReader(tracker.read_text(encoding="utf-8").splitlines()))[0]
+                    self.assertEqual(row["test_macro_f1"], "")
                     with self.assertRaises(ValueError):
                         reserve_run(config, "run-010", tracker=tracker)
                 else:

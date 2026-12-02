@@ -1,4 +1,4 @@
-"""Đánh giá test bằng resolved config của một run và finalist đã khóa."""
+"""Đánh giá test từ checkpoint đã lưu trong artifact của một run."""
 import argparse
 import csv
 import json
@@ -9,29 +9,18 @@ from src.models.factory import build_model, model_inputs_from_batch
 from src.training.engine import prepare_run_data
 from src.evaluation.metrics import compute_classification_metrics, compute_prediction_diagnostics
 from src.utils import load_config, set_seed
-from src.utils.artifacts import TRACKER, config_fingerprint, now, update_tracker, write_json
+from src.utils.artifacts import now, write_json
 
 
-def evaluate_run(run_dir, config_path, *, tracker=TRACKER):
+def evaluate_run(run_dir):
     run_dir = Path(run_dir)
     config = load_config(run_dir / "resolved_config.yaml")
-    if not config.get("logging", {}).get("use_tracker", True):
-        tracker = None
     manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
-    evaluation_config = load_config(config_path)
-    lock = evaluation_config.get("finalization", {})
     if manifest["status"] != "completed" or config.get("profile") != "full":
-        raise ValueError("Final evaluation requires a completed full run")
-    if ((lock.get("locked") and
-         (not lock.get("locked_at") or not lock.get("selection_reason")
-          or config["seed"] not in lock.get("seeds", [])))
-            or config["experiment_id"] != evaluation_config.get("experiment_id")
-            or config_fingerprint(config) != config_fingerprint(evaluation_config)
-            ):
-        raise ValueError("Evaluation config must match the completed run and, when locked, include its seed")
+        raise ValueError("Test evaluation requires a completed full run")
     output = run_dir / "evaluation"
     if (output / "test.json").exists():
-        raise FileExistsError("Test evaluation already recorded for this run")
+        return json.loads((output / "test.json").read_text(encoding="utf-8"))
     set_seed(int(config["seed"]))
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     bundle = prepare_run_data(config, final=True)
@@ -62,7 +51,7 @@ def evaluate_run(run_dir, config_path, *, tracker=TRACKER):
     metrics = compute_classification_metrics(labels, predictions, bundle.label_names)
     diagnostics = compute_prediction_diagnostics(labels, predictions, bundle.label_names)
     result = {"split": "test", "checkpoint": summary["checkpoint"], "evaluated_at": now(),
-              "config_path": str(config_path), "seed_set": lock.get("seeds", [config["seed"]]),
+              "run_id": manifest["run_id"], "seed": config["seed"],
               "loss": loss_sum / len(labels), **metrics, **diagnostics}
     output.mkdir(exist_ok=True)
     write_json(output / "test.json", result)
@@ -74,31 +63,14 @@ def evaluate_run(run_dir, config_path, *, tracker=TRACKER):
         writer = csv.writer(stream)
         writer.writerow(["actual/predicted", *bundle.label_names])
         writer.writerows(zip(bundle.label_names, diagnostics["confusion_matrix"]))
-    update_tracker(manifest["run_id"], {f"test_{k}": v for k, v in metrics.items()}, tracker=tracker)
-    if manifest.get("wandb_path") and config.get("logging", {}).get("mode") != "offline":
-        try:
-            import wandb
-            remote = wandb.Api().run(manifest["wandb_path"])
-            remote.summary.update({f"test/{k}": metrics[k] for k in ("macro_f1", "accuracy", "weighted_f1")})
-        except Exception as error:
-            manifest["wandb_sync"] = "pending"
-            manifest["test_sync_error"] = str(error)
-            write_json(run_dir / "manifest.json", manifest)
-            update_tracker(manifest["run_id"], {"wandb_sync": "pending"}, tracker=tracker)
-            print("Test metrics saved locally; W&B test summary update is pending")
     return result
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Evaluate a completed run with its matching experiment configuration.")
+    parser = argparse.ArgumentParser(description="Evaluate a completed run using its saved checkpoint.")
     parser.add_argument("--run-dir", required=True)
-    parser.add_argument("--finalist-config", "--config", dest="config_path", required=True,
-                        help="Experiment overlay or locked finalist YAML")
-    parser.add_argument("--final-evaluation", action="store_true")
     args = parser.parse_args(argv)
-    if not args.final_evaluation:
-        parser.error("Test evaluation requires --final-evaluation")
-    result = evaluate_run(args.run_dir, args.config_path)
+    result = evaluate_run(args.run_dir)
     print(f"Test macro F1: {result['macro_f1']:.6f}")
 
 
