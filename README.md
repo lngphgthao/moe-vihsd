@@ -184,15 +184,24 @@ console, checkpoint và diagnostics. W&B và artifact local cùng liên kết ru
 để lưu ra ổ khác; khi W&B lỗi, local logging vẫn tiếp tục và `wandb_sync=pending`.
 Các score dùng thang 0–1; thiếu metric giữ trống.
 
-Test chỉ dành cho finalist có config đầy đủ và `finalization` đã khóa. Không có finalist
-mặc định. Khi đã chốt quyết định và seed:
+Test có thể chạy trên bất kỳ run full đã completed bằng đúng config experiment, hoặc
+trên finalist đã khóa. Đây là đánh giá cuối trên test set; không dùng kết quả để chọn
+config/checkpoint. Không có finalist mặc định. Ví dụ đánh giá run từ config thử nghiệm:
+
+```bash
+python evaluate.py --run-dir runs/<run_id> --config configs/experiments/<dataset>/<experiment_id>.yaml --final-evaluation
+```
+
+Khi đã khóa finalist, có thể tiếp tục dùng tên option cũ:
 
 ```bash
 python evaluate.py --run-dir runs/<run_id> --finalist-config configs/finalists/<dataset>/<experiment_id>.yaml --final-evaluation
 ```
 
-Evaluator kiểm tra config/seed/provenance, dựng model từ HF config đã lưu và nạp checkpoint;
-không tìm “latest run” và không dùng config nền hiện tại để dựng lại model.
+Evaluator resolve overlay và kiểm tra fingerprint config/experiment khớp run; nếu config
+có `finalization.locked`, evaluator còn kiểm tra seed/date/reason/seed set. Nó dựng model
+từ HF config đã lưu và nạp checkpoint; không tìm “latest run” và không dùng config nền
+hiện tại để dựng lại model.
 
 ## Notebook chạy baseline PhoBERT trên Kaggle/Colab
 

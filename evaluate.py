@@ -4,7 +4,6 @@ import csv
 import json
 from pathlib import Path
 import torch
-import yaml
 from safetensors.torch import load_file
 from src.models.factory import build_model, model_inputs_from_batch
 from src.training.engine import prepare_run_data
@@ -13,23 +12,23 @@ from src.utils import load_config, set_seed
 from src.utils.artifacts import TRACKER, config_fingerprint, now, update_tracker, write_json
 
 
-def evaluate_run(run_dir, finalist_path, *, tracker=TRACKER):
+def evaluate_run(run_dir, config_path, *, tracker=TRACKER):
     run_dir = Path(run_dir)
     config = load_config(run_dir / "resolved_config.yaml")
     if not config.get("logging", {}).get("use_tracker", True):
         tracker = None
     manifest = json.loads((run_dir / "manifest.json").read_text(encoding="utf-8"))
-    if "base_config" in (yaml.safe_load(Path(finalist_path).read_text(encoding="utf-8")) or {}):
-        raise ValueError("Finalist must be a self-contained resolved configuration")
-    finalist = load_config(finalist_path)
-    lock = finalist.get("finalization", {})
+    evaluation_config = load_config(config_path)
+    lock = evaluation_config.get("finalization", {})
     if manifest["status"] != "completed" or config.get("profile") != "full":
         raise ValueError("Final evaluation requires a completed full run")
-    if (not lock.get("locked") or not lock.get("locked_at") or not lock.get("selection_reason")
-            or config["seed"] not in lock.get("seeds", [])
-            or config["experiment_id"] != finalist.get("experiment_id")
-            or config_fingerprint(config) != config_fingerprint(finalist)):
-        raise ValueError("Finalist must lock the exact configuration, experiment and seed set")
+    if ((lock.get("locked") and
+         (not lock.get("locked_at") or not lock.get("selection_reason")
+          or config["seed"] not in lock.get("seeds", [])))
+            or config["experiment_id"] != evaluation_config.get("experiment_id")
+            or config_fingerprint(config) != config_fingerprint(evaluation_config)
+            ):
+        raise ValueError("Evaluation config must match the completed run and, when locked, include its seed")
     output = run_dir / "evaluation"
     if (output / "test.json").exists():
         raise FileExistsError("Test evaluation already recorded for this run")
@@ -63,7 +62,7 @@ def evaluate_run(run_dir, finalist_path, *, tracker=TRACKER):
     metrics = compute_classification_metrics(labels, predictions, bundle.label_names)
     diagnostics = compute_prediction_diagnostics(labels, predictions, bundle.label_names)
     result = {"split": "test", "checkpoint": summary["checkpoint"], "evaluated_at": now(),
-              "finalist_path": str(finalist_path), "seed_set": lock["seeds"],
+              "config_path": str(config_path), "seed_set": lock.get("seeds", [config["seed"]]),
               "loss": loss_sum / len(labels), **metrics, **diagnostics}
     output.mkdir(exist_ok=True)
     write_json(output / "test.json", result)
@@ -91,14 +90,15 @@ def evaluate_run(run_dir, finalist_path, *, tracker=TRACKER):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Evaluate a completed run with a locked finalist configuration.")
+    parser = argparse.ArgumentParser(description="Evaluate a completed run with its matching experiment configuration.")
     parser.add_argument("--run-dir", required=True)
-    parser.add_argument("--finalist-config", required=True)
+    parser.add_argument("--finalist-config", "--config", dest="config_path", required=True,
+                        help="Experiment overlay or locked finalist YAML")
     parser.add_argument("--final-evaluation", action="store_true")
     args = parser.parse_args(argv)
     if not args.final_evaluation:
-        parser.error("Test is reserved for locked finalists; --final-evaluation is required")
-    result = evaluate_run(args.run_dir, args.finalist_config)
+        parser.error("Test evaluation requires --final-evaluation")
+    result = evaluate_run(args.run_dir, args.config_path)
     print(f"Test macro F1: {result['macro_f1']:.6f}")
 
 

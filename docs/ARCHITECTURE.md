@@ -226,10 +226,12 @@ Summary ghi best epoch/step, metric chọn, checkpoint và chi phí đo với đ
 Lỗi giữ log/artifact, cập nhật failed và kết thúc W&B phù hợp. status, verification và
 wandb_sync tách riêng. W&B lỗi vẫn giữ local run; thư mục W&B offline cần sync riêng khi có mạng.
 
-Evaluate yêu cầu run-dir, finalist-config và final-evaluation. Chỉ nhận completed/full,
-config fingerprint khớp và seed nằm trong tập đã khóa cùng ngày/lý do khóa. Không có
-latest-run fallback, không ghi đè test đã có. Finalist lưu config đầy đủ, không phụ thuộc
-base_config có thể thay đổi. Kết quả test ghi local; W&B summary cập nhật khi có linkage online. CSV cập nhật khi resolved config của run bật logging.use_tracker (mặc định).
+Evaluate yêu cầu run-dir, config experiment hoặc finalist và final-evaluation. Chỉ nhận
+completed/full có experiment ID và config fingerprint khớp; nếu config finalist đã khóa,
+seed phải nằm trong tập khóa cùng ngày/lý do khóa. Overlay được resolve qua load_config.
+Không có latest-run fallback, không ghi đè test đã có. Kết quả test ghi local; W&B
+summary cập nhật khi có linkage online. CSV cập nhật khi resolved config của run bật
+logging.use_tracker (mặc định).
 
 Aggregation chỉ đọc schema artifact mới, giữ validation/test riêng và missing là missing.
 Mean/sample SD nhóm theo experiment và fingerprint config (không gồm seed), chỉ full

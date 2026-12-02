@@ -113,15 +113,17 @@ class TestRunPipeline(unittest.TestCase):
                 bad = copy.deepcopy(finalist)
                 bad["model"]["freeze_backbone"] = True
                 lockfile.write_text(yaml.safe_dump(bad), encoding="utf-8")
-                with self.assertRaisesRegex(ValueError, "Finalist"):
+                with self.assertRaisesRegex(ValueError, "Evaluation config"):
                     evaluate.evaluate_run(path, lockfile, tracker=tracker)
-                lockfile.write_text(yaml.safe_dump(finalist), encoding="utf-8")
+                experiment_overlay = Path(directory) / "experiment.yaml"
+                experiment_overlay.write_text(yaml.safe_dump({"base_config": "config.yaml"}), encoding="utf-8")
                 with patch.object(evaluate, "prepare_run_data", return_value=bundle):
-                    result = evaluate.evaluate_run(path, lockfile, tracker=tracker)
+                    result = evaluate.evaluate_run(path, experiment_overlay, tracker=tracker)
                 self.assertEqual(result["split"], "test")
+                self.assertEqual(result["seed_set"], [42])
                 self.assertTrue((path / "evaluation/predictions.json").exists())
                 with self.assertRaises(FileExistsError):
-                    evaluate.evaluate_run(path, lockfile, tracker=tracker)
+                    evaluate.evaluate_run(path, experiment_overlay, tracker=tracker)
                 if use_tracker:
                     with self.assertRaises(ValueError):
                         reserve_run(config, "run-010", tracker=tracker)
