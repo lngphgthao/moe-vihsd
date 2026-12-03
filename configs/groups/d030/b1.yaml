@@ -1,0 +1,20 @@
+# D030 lane b1 (ablation balance loss, ViHSD two-stage; đối chứng coef 0 là run-174 -> 175): GPU 1.
+# Dải run ID run-250..run-259. Mỗi stage 2 nhận best checkpoint của stage 1 đứng ngay trước (init_from).
+evaluate_test: true
+runs:
+  - run_id: run-250
+    name: vihsd_balance_0.1
+    config: ../../experiments/vihsd/exp-072.yaml
+    seed: 42
+  - run_id: run-251
+    init_from: vihsd_balance_0.1
+    config: ../../experiments/vihsd/exp-073.yaml
+    seed: 42
+  - run_id: run-252
+    name: vihsd_balance_0.5
+    config: ../../experiments/vihsd/exp-074.yaml
+    seed: 42
+  - run_id: run-253
+    init_from: vihsd_balance_0.5
+    config: ../../experiments/vihsd/exp-075.yaml
+    seed: 42

@@ -1,0 +1,5 @@
+# D030: ablation balance loss, MoE stage 1 (frozen) trên vihsd; khác exp-054 chỉ ở routing.balance_loss_coef = 0.1.
+base_config: exp-054.yaml
+experiment_id: exp-072
+routing:
+  balance_loss_coef: 0.1

@@ -1,0 +1,8 @@
+# D030: ANLI MoE frozen với LR head/router chọn từ sweep D029 (1e-3 / 3e-4) và kéo dài epoch.
+# Khác exp-046 (D028: 1e-4 / 3e-5, 10 epoch, best epoch = epoch cuối) ở LR và số epoch.
+base_config: exp-046.yaml
+experiment_id: exp-066
+training:
+  epochs: 15
+  head_learning_rate: 1.0e-03
+  router_learning_rate: 3.0e-04

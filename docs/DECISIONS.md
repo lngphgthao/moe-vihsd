@@ -1,5 +1,22 @@
 # Quyết định hiện hành
 
+## D030 — 2026-12-04: frozen kéo dài epoch và ablation balance loss
+
+Người dùng duyệt ngày 2026-12-04 sau khi phân tích D029 (seed 42). Hai câu hỏi:
+1. Frozen bị giới hạn bởi ngân sách epoch đến mức nào? Ở LR head 1e-3 / router 3e-4, best
+   epoch là epoch cuối trên MNLI (5/5) và SST-2 (20/20); ANLI frozen D028 (1e-4, 10 epoch)
+   cũng dừng ở epoch cuối. Thêm exp-065 (MNLI, 12 epoch), exp-066 (ANLI, LR 1e-3 / 3e-4,
+   15 epoch) và exp-067 (SST-2, 50 epoch). Lịch LR giãn theo epoch nên đây là run mới.
+2. Routing sụp về hai expert (0 và 3) có phải cái giá phải trả không? Balance loss thô khoảng
+   1.55 (tối thiểu 1 khi cân bằng) so với CE khoảng 0.2–0.4, nên coef 0.01 gần như không tác
+   động; thử coef {0.1, 0.5} trên two-stage SST-2 (từ exp-060, stage 2 theo exp-061) và
+   ViHSD (từ exp-054, stage 2 theo exp-055), coef áp cho cả hai stage: exp-068..075.
+   Screening D023 (ViHSD frozen, coef 0/0.01/0.1) mới có một regime và chưa đối chiếu tải expert.
+
+Giữ dữ liệu, backbone, kiến trúc head, pooling, dropout, seed 42; chọn bằng validation macro F1,
+test chỉ báo cáo kèm gap. Lane `configs/groups/d030/{a0,a1,b0,b1}.yaml`, run-220..253.
+Early stopping (đề xuất chờ GVHD) chuyển sang D031 nếu được duyệt.
+
 ## D029 — 2026-12-03: sweep LR head theo dataset, đối xứng giữa hai head
 
 Người dùng duyệt ngày 2026-12-03. Config MoE head của D028 (LR head 1e-4, router 3e-5,

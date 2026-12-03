@@ -1,0 +1,9 @@
+# D030 lane a1 (frozen kéo dài epoch, ANLI + SST-2): GPU 1. Dải run ID run-230..run-239. Khoảng 3 giờ.
+evaluate_test: true
+runs:
+  - run_id: run-230
+    config: ../../experiments/anli/exp-066.yaml
+    seed: 42
+  - run_id: run-231
+    config: ../../experiments/sst2/exp-067.yaml
+    seed: 42

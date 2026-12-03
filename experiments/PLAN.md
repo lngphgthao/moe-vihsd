@@ -36,6 +36,28 @@ Thứ tự trên mỗi tài khoản Kaggle (T4 x2, `notebooks/d028_kaggle_lanes.
    rồi `python scripts/aggregate_results.py --runs-dir runs --output-dir runs/analysis`.
 4. Retry hoặc seed mới dùng ID còn trống trong dải của lane (run-1X6..1X9) và đối chiếu W&B.
 
+## D030 — frozen kéo dài epoch và ablation balance loss (sau D029)
+
+Kết quả D029 (seed 42): full FT không nhạy LR head (±0.003); frozen tốt nhất ở LR head 1e-3 /
+router 3e-4 nhưng best epoch = epoch cuối (MNLI 5/5, SST-2 20/20); stage 1 tốt hơn không cho
+stage 2 tốt hơn; mọi run MoE dồn khoảng 0.45–0.50 tải vào expert 0 và 3.
+
+| Dataset | Cấu hình | Thay đổi | Experiment | Run | Lane |
+|---|---|---|---|---|---|
+| MNLI | MoE frozen | exp-057, 12 epoch | exp-065 | run-220 | d030/a0 |
+| ANLI | MoE frozen | exp-046, LR 1e-3 / 3e-4, 15 epoch | exp-066 | run-230 | d030/a1 |
+| SST-2 | MoE frozen | exp-062, 50 epoch | exp-067 | run-231 | d030/a1 |
+| SST-2 | Two-stage, coef 0.1 | từ exp-060 → recipe exp-061 | exp-068 → exp-069 | run-240 → 241 | d030/b0 |
+| SST-2 | Two-stage, coef 0.5 | từ exp-060 → recipe exp-061 | exp-070 → exp-071 | run-242 → 243 | d030/b0 |
+| ViHSD | Two-stage, coef 0.1 | từ exp-054 → recipe exp-055 | exp-072 → exp-073 | run-250 → 251 | d030/b1 |
+| ViHSD | Two-stage, coef 0.5 | từ exp-054 → recipe exp-055 | exp-074 → exp-075 | run-252 → 253 | d030/b1 |
+
+Đối chứng coef 0: SST-2 run-210 → 211, ViHSD run-174 → 175. Báo cáo val/test macro F1, tải
+expert, entropy và routing theo lớp; cân bằng không đồng nghĩa chuyên biệt hóa. Frozen kéo dài
+trả lời "frozen bị giới hạn bởi ngân sách epoch đến mức nào", không thay kết luận full FT.
+Chạy `GROUP_SET="d030"` trên hai tài khoản (A: a0+a1 khoảng 3 giờ; B: b0+b1 khoảng 1.5 giờ).
+Kiểm tra run-220..253 chưa có trên W&B trước khi chạy.
+
 **Đề xuất chờ GVHD duyệt (2026-12-03): early stopping cho stage frozen.** Chưa triển khai.
 - Stage 1 (warm-up head) của SST-2/ViANLI/ViHSD (exp-048/051/054): giảm từ 50 xuống tối đa
   20 epoch, early stopping patience 5 lượt validation, min_delta 0.001, giữ LR head 1e-4,
@@ -46,7 +68,7 @@ Thứ tự trên mỗi tài khoản Kaggle (T4 x2, `notebooks/d028_kaggle_lanes.
   dừng ở epoch 9–18, val F1 thấp hơn best 0.05–0.08; patience 10 gần như không tiết kiệm.
   Head frozen cải thiện chậm tới epoch 40–47. Chưa biết head stage 1 yếu hơn có làm stage 2
   kém đi không; nếu còn GPU, ablation ViHSD stage 1 early stop vs 50 epoch.
-- Nếu được duyệt: thêm `training.early_stopping`, ghi D030; nếu chưa, lane chạy như config hiện tại.
+- Nếu được duyệt: thêm `training.early_stopping`, ghi D031; nếu chưa, lane chạy như config hiện tại.
 
 Lịch dự kiến: 3–4/12 smoke GPU; 5–6/12 full seed 42 trên 4 tài khoản; 7–10/12 thêm seed
 cho SST-2/ViANLI/ViHSD và chạy lại run lỗi; dừng GPU 11/12; 12–16/12 viết báo cáo, làm slide.

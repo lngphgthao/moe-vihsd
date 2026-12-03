@@ -18,6 +18,7 @@ python scripts/prepare_english_data.py --dataset mnli   # tạo hoặc kiểm tr
 python scripts/run_lanes.py --account A --mode smoke     # 2 lane song song trên T4 x2
 python scripts/run_lanes.py --account A --mode full      # test tự chạy sau mỗi full run
 python scripts/run_lanes.py --group-set d029 --account A --mode full   # sweep LR head (D029)
+python scripts/run_lanes.py --group-set d030 --account A --mode full   # frozen dài + balance loss (D030)
 python scripts/collect_runs.py --source <output-A> --source <output-B> --dest runs
 python scripts/aggregate_results.py --runs-dir runs --output-dir runs/analysis
 ```

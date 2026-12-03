@@ -1,0 +1,5 @@
+# D030: ablation balance loss, MoE stage 1 (frozen) trên sst2; khác exp-060 chỉ ở routing.balance_loss_coef = 0.5.
+base_config: exp-060.yaml
+experiment_id: exp-070
+routing:
+  balance_loss_coef: 0.5

@@ -262,6 +262,39 @@ class TestLanes(unittest.TestCase):
         self.assertEqual(len(run_ids), len(set(run_ids)))
         self.assertFalse(set(run_ids) & d028_ids)
 
+    def test_d030_lanes_change_only_epochs_lr_or_balance(self):
+        lanes = sorted((ROOT / "configs/groups/d030").glob("*.yaml"))
+        self.assertEqual([path.stem for path in lanes], ["a0", "a1", "b0", "b1"])
+        earlier = {entry["run_id"] for group_set in ("d028", "d029")
+                   for lane in (ROOT / "configs/groups" / group_set).glob("*.yaml")
+                   for entry in load_config(lane)["runs"]}
+        allowed = {"head_learning_rate", "router_learning_rate", "learning_rate", "epochs", "initial_checkpoint"}
+        run_ids, coefs = [], {}
+        for lane in lanes:
+            group = load_config(lane)
+            self.assertTrue(group["evaluate_test"])
+            for entry in group["runs"]:
+                run_ids.append(entry["run_id"])
+                path = (lane.parent / entry["config"]).resolve()
+                config = load_config(path)
+                base = load_config((path.parent / yaml.safe_load(path.read_text(encoding="utf-8"))["base_config"]).resolve())
+                self.assertEqual(config["dataset"], base["dataset"])
+                self.assertEqual(config["model"]["head"], base["model"]["head"])
+                changed = {key for key in config["training"] if config["training"][key] != base["training"].get(key)}
+                self.assertTrue(changed <= allowed, changed)
+                coef = config["routing"]["balance_loss_coef"]
+                if entry.get("init_from"):
+                    # Stage 2 giữ coef của stage 1 và mở encoder.
+                    self.assertFalse(config["model"]["freeze_backbone"])
+                    self.assertEqual(coef, coefs[entry["init_from"]])
+                else:
+                    self.assertTrue(config["model"]["freeze_backbone"])
+                if entry.get("name"):
+                    coefs[entry["name"]] = coef
+        self.assertEqual(sorted(coefs.values()), [0.1, 0.1, 0.5, 0.5])
+        self.assertEqual(len(run_ids), len(set(run_ids)))
+        self.assertFalse(set(run_ids) & earlier)
+
     def test_estimate_scales_bench_speed_to_full_budget(self):
         from scripts import estimate_lanes
         config = load_config(ROOT / "configs/experiments/mnli/exp-041.yaml")

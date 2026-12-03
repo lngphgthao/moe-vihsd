@@ -1,0 +1,20 @@
+# D030 lane b0 (ablation balance loss, SST-2 two-stage; đối chứng coef 0 là run-210 -> 211): GPU 0.
+# Dải run ID run-240..run-249. Mỗi stage 2 nhận best checkpoint của stage 1 đứng ngay trước (init_from).
+evaluate_test: true
+runs:
+  - run_id: run-240
+    name: sst2_balance_0.1
+    config: ../../experiments/sst2/exp-068.yaml
+    seed: 42
+  - run_id: run-241
+    init_from: sst2_balance_0.1
+    config: ../../experiments/sst2/exp-069.yaml
+    seed: 42
+  - run_id: run-242
+    name: sst2_balance_0.5
+    config: ../../experiments/sst2/exp-070.yaml
+    seed: 42
+  - run_id: run-243
+    init_from: sst2_balance_0.5
+    config: ../../experiments/sst2/exp-071.yaml
+    seed: 42

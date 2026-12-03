@@ -1,0 +1,5 @@
+# D030: SST-2 MoE frozen kéo dài epoch; khác exp-062 (LR head 1e-3, router 3e-4) chỉ ở số epoch.
+base_config: exp-062.yaml
+experiment_id: exp-067
+training:
+  epochs: 50

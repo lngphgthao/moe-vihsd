@@ -1,0 +1,6 @@
+# D030: MNLI MoE frozen kéo dài epoch; khác exp-057 (LR head 1e-3, router 3e-4) chỉ ở số epoch.
+# Lịch LR (warmup + linear decay) giãn theo số epoch nên đây là run mới, không phải train tiếp.
+base_config: exp-057.yaml
+experiment_id: exp-065
+training:
+  epochs: 12

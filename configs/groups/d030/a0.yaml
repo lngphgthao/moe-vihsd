@@ -1,0 +1,6 @@
+# D030 lane a0 (frozen kéo dài epoch, MNLI): GPU 0. Dải run ID run-220..run-229. Khoảng 2.3 giờ.
+evaluate_test: true
+runs:
+  - run_id: run-220
+    config: ../../experiments/mnli/exp-065.yaml
+    seed: 42
