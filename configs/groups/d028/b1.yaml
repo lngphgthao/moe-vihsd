@@ -1,0 +1,16 @@
+# D028 lane b1: tài khoản Kaggle B, GPU 1. Dải run ID run-130..run-139
+# chỉ dùng cho lane này (seed 42); seed/retry sau dùng ID còn trống trong dải.
+# Stage 2 nhận best checkpoint của stage 1 trong cùng lần gọi (init_from).
+evaluate_test: true
+runs:
+  - run_id: run-130
+    config: ../../experiments/sst2/exp-047.yaml
+    seed: 42
+  - run_id: run-131
+    name: sst2_stage1
+    config: ../../experiments/sst2/exp-048.yaml
+    seed: 42
+  - run_id: run-132
+    init_from: sst2_stage1
+    config: ../../experiments/sst2/exp-049.yaml
+    seed: 42

@@ -1,0 +1,63 @@
+dataset: mnli
+decision: D028
+source:
+  name: nyu-mll/glue
+  config: mnli
+  revision: bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c
+derivation:
+  train: train minus 10000 stratified holdout (seed 42)
+  validation: 10000 stratified holdout from train (seed 42)
+  test: validation_matched
+  test_mismatched: validation_mismatched
+schema:
+  input_mode: nli
+  text_columns:
+  - premise
+  - hypothesis
+  label_column: label
+splits:
+  train: 382702
+  validation: 10000
+  test: 9815
+  test_mismatched: 9832
+content_sha256:
+  train: b2155af4ddaaccd90c60500c231d92c9e37eda869ec6827c1f4a6936aa186b9f
+  validation: d7bb6b343e37527cef4be0217220865373ed64d9256d005d48307082094fde19
+  test: dedd221a97befab12073ec7801d46662c6f56554cd5535f52fbabf2eb5e3091e
+  test_mismatched: 3225ffb9051f268a4f09b2933983605f413be7acb4c00135912e40080ba8dd20
+labels:
+- entailment
+- neutral
+- contradiction
+content_hash: sha256 over JSON batches (10k rows) of text columns + label, in split
+  order
+created_at: '2026-12-03T04:56:36.643540+00:00'
+created_with:
+  datasets: 3.6.0
+  python: 3.12.6
+local_path: data/processed/mnli
+token_lengths:
+  tokenizer: FacebookAI/roberta-base
+  tokenizer_revision: e2da8e2f811d1448a5b465c236feacd80ffbac7b
+  max_length: 128
+  splits:
+    train:
+      mean: 40.68
+      p95: 73
+      max: 425
+      truncated_fraction: 0.00274
+    validation:
+      mean: 40.41
+      p95: 72
+      max: 269
+      truncated_fraction: 0.0019
+    test:
+      mean: 39.96
+      p95: 73
+      max: 229
+      truncated_fraction: 0.00285
+    test_mismatched:
+      mean: 41.76
+      p95: 74
+      max: 220
+      truncated_fraction: 0.00407

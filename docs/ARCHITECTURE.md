@@ -1,5 +1,24 @@
 # Architecture hiện hành
 
+## D028 — precision, scheduler, padding và MoE 2 giai đoạn — 2026-12-03
+
+- `training.mixed_precision: null|fp16|bf16`: autocast cho forward train/validation/test;
+  fp16 dùng `GradScaler`, bước có gradient không hữu hạn bị bỏ qua và đếm trong
+  `skipped_steps` (100 bước liên tiếp thì dừng run). fp16 chỉ bật trên CUDA; CPU chạy fp32.
+  Logits được ép float32 trước loss/metric. Precision thực ghi trong manifest và test.json.
+- `training.lr_scheduler: null|linear`, `warmup_ratio`: warmup tuyến tính rồi giảm về 0 theo
+  optimizer step trên mọi nhóm LR; null giữ LR cố định như trước.
+- `dataset.dynamic_padding`: pad theo câu dài nhất trong batch bằng `DataCollatorWithPadding`;
+  attention mask loại padding nên CLS/masked mean không đổi về toán học.
+- Kiểm tra tham số hữu hạn: toàn bộ tham số ở batch đầu mỗi epoch, tham số trainable sau mỗi
+  step, gộp một lần đồng bộ GPU. Hành vi báo lỗi giữ nguyên.
+- Group: `name`/`init_from` nạp best checkpoint của entry trước sau khi kiểm tra manifest
+  (status, experiment_id); `evaluate_test` chạy `evaluate_run` sau full run và ghi test vào
+  tracker; `--continue-on-error` bỏ qua entry phụ thuộc khi stage trước lỗi.
+- `scripts/run_lanes.py` chạy các lane của một tài khoản song song (mỗi GPU một lane),
+  `scripts/prepare_english_data.py` tạo/kiểm tra dữ liệu, `scripts/collect_runs.py` gộp output
+  nhiều tài khoản, `aggregate_results.py` thêm dataset/regime/gap và `summary.tex`.
+
 ## Khởi tạo train từ checkpoint
 
 Trainer có thể nhận `training.initial_checkpoint` là đường dẫn tới state dict

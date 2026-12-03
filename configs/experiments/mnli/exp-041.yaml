@@ -1,0 +1,3 @@
+# D028: MNLI, head gốc RoBERTa-base, full fine-tuning.
+base_config: ../../base/mnli.yaml
+experiment_id: exp-041

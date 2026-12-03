@@ -1,0 +1,27 @@
+# D028 lane d1: tài khoản Kaggle D, GPU 1. Dải run ID run-170..run-179
+# chỉ dùng cho lane này (seed 42); seed/retry sau dùng ID còn trống trong dải.
+# Stage 2 nhận best checkpoint của stage 1 trong cùng lần gọi (init_from).
+evaluate_test: true
+runs:
+  - run_id: run-170
+    config: ../../experiments/vianli/exp-050.yaml
+    seed: 42
+  - run_id: run-171
+    name: vianli_stage1
+    config: ../../experiments/vianli/exp-051.yaml
+    seed: 42
+  - run_id: run-172
+    init_from: vianli_stage1
+    config: ../../experiments/vianli/exp-052.yaml
+    seed: 42
+  - run_id: run-173
+    config: ../../experiments/vihsd/exp-053.yaml
+    seed: 42
+  - run_id: run-174
+    name: vihsd_stage1
+    config: ../../experiments/vihsd/exp-054.yaml
+    seed: 42
+  - run_id: run-175
+    init_from: vihsd_stage1
+    config: ../../experiments/vihsd/exp-055.yaml
+    seed: 42

@@ -76,8 +76,8 @@ class TestRunPipeline(unittest.TestCase):
                     built.append(model)
                     return model
                 real_eval = engine.evaluate
-                def validation(model, loader, device, names):
-                    metrics = real_eval(model, loader, device, names)
+                def validation(model, loader, device, names, precision=None):
+                    metrics = real_eval(model, loader, device, names, precision)
                     seen.append(True)
                     if len(seen) == 1:
                         best_weights.update({k: v.detach().clone() for k, v in model.state_dict().items()})

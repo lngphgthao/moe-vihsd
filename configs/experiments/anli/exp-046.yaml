@@ -1,0 +1,28 @@
+# D028: ANLI, MoE E4/top-2, encoder frozen.
+base_config: exp-045.yaml
+experiment_id: exp-046
+model:
+  freeze_backbone: true
+  head:
+    type: moe
+    pooling: mean
+    num_experts: 4
+    expert_hidden_dim: 512
+    activation: gelu
+    dropout: 0.1
+    classifier_dropout: 0.0
+    shared_expert: false
+    use_residual: false
+    router:
+      scoring: linear
+      selection: top_k
+      top_k: 2
+routing:
+  balance_loss_coef: 0.0
+diagnostics:
+  collect_model_diagnostics: true
+training:
+  epochs: 10
+  # Encoder frozen nên nhóm backbone rỗng; LR head/router theo anchor ViHSD exp-035.
+  head_learning_rate: 1.0e-04
+  router_learning_rate: 3.0e-05

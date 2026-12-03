@@ -1,0 +1,12 @@
+# D028: ViANLI, head gốc PhoBERT, recipe D028 (batch 32, fp16, warmup, dynamic padding).
+base_config: exp-010.yaml
+experiment_id: exp-050
+dataset:
+  dynamic_padding: true
+training:
+  epochs: 7
+  batch_size: 32
+  learning_rate: 2.0e-05
+  mixed_precision: fp16
+  lr_scheduler: linear
+  warmup_ratio: 0.06

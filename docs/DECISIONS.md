@@ -1,5 +1,40 @@
 # Quyết định hiện hành
 
+## D028 — 2026-12-03: so sánh head gốc và MoE head theo use case (hướng của GVHD)
+
+Theo hướng giảng viên hướng dẫn, người dùng xác nhận ngày 2026-12-03: đóng góp là so
+sánh head gốc (head phân lớp chuẩn của HF, dense–tanh–dropout–linear, gọi là "linear
+head" trong mô tả của thầy) với MoE head **E=4, top-2** trên cùng pretrained encoder và
+cùng dữ liệu, theo hai trục: kích thước (lớn: MNLI, ANLI; nhỏ: ViHSD, ViANLI, SST-2) và
+độ khó (SST-2 dễ, ANLI khó). Thay phạm vi chỉ PhoBERT/ViANLI/ViHSD của D013; cấu hình và
+metric cũ giữ nguyên.
+
+- Backbone: `FacebookAI/roberta-base` rev `e2da8e2f…` cho dữ liệu tiếng Anh, PhoBERT-base
+  cho tiếng Việt. So sánh head luôn trong cùng dataset/backbone; không so tuyệt đối qua backbone.
+- Chế độ train: dữ liệu lớn chạy head gốc full FT, MoE full FT, MoE frozen + train head;
+  dữ liệu nhỏ chạy head gốc full FT, MoE frozen rồi full FT từ best checkpoint (2 giai đoạn).
+- Split: test GLUE không có nhãn nên MNLI/SST-2 tách validation stratified từ train
+  (10k/2k, seed 42), test = validation chính thức (MNLI matched; mismatched để kiểm tra
+  OOD). ANLI gộp R1–R3. Provenance và content hash ở `data/manifests/{mnli,anli,sst2}.yaml`.
+- Recipe chung D028: batch 32, fp16 (CUDA), linear warmup 6% rồi decay, dynamic padding,
+  CE, encoder/head gốc LR 2e-5. MoE: masked mean, H=512, coef=0, head LR 1e-4,
+  router LR 3e-5 (anchor ViHSD exp-035); stage 2 head/router LR 3e-5 (hướng exp-039).
+  Head gốc dùng LR đồng nhất như recipe chuẩn để so được với benchmark công bố; đây là
+  khác biệt tuning cần nêu khi diễn giải.
+- ViHSD/ViANLI chạy lại theo recipe D028 (exp-050..055); so với exp-010/011/035/038
+  (batch 16, fp32, LR cố định) là bằng chứng về ảnh hưởng batch/recipe như thầy đề nghị.
+- Test được đánh giá ngay sau mỗi full run để đo chênh lệch val–test theo yêu cầu của thầy.
+  Đây là ngoại lệ có chủ đích so với quy tắc chỉ mở test sau khi khóa finalist: test
+  chỉ để báo cáo, không dùng chọn cấu hình, checkpoint hay seed. Giả thuyết "MoE ít lệch
+  val–test hơn" chưa có bằng chứng (ViHSD seed 42 không ủng hộ) và có thể ra kết quả âm.
+- Hạn báo cáo 2026-12-17: seed 42 cho mọi cấu hình; thêm seed cho dataset nhỏ nếu còn
+  GPU. Báo cáo là screening, nêu rõ n; không kết luận ý nghĩa thống kê.
+- Triển khai: engine thêm `training.mixed_precision`, `lr_scheduler`, `warmup_ratio`,
+  loader thêm `dataset.dynamic_padding`; mặc định giữ hành vi lịch sử. Group runner thêm
+  `name`/`init_from`, `evaluate_test`, `--continue-on-error`. 8 lane
+  (`configs/groups/d028/`, 4 tài khoản Kaggle × 2 GPU) có dải run ID riêng run-100..179;
+  tracker đăng ký planned run-100..175. Chưa chạy GPU; smoke CPU lane b1 đạt.
+
 ## D027 — 2026-12-02: giảm encoder LR khi fine-tune toàn mô hình
 
 Thêm ViHSD exp-040 kế thừa exp-039 và chỉ giảm `training.learning_rate` (encoder)

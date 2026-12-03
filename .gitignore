@@ -48,3 +48,8 @@ slides/
 artifacts/
 figures/
 .aris/
+
+# D028 English datasets: prepared per machine from pinned Hub revisions, verified by data/manifests
+/data/processed/mnli/
+/data/processed/anli/
+/data/processed/sst2/

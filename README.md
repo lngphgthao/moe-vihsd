@@ -9,6 +9,20 @@ Implementation: [ARCHITECTURE](docs/ARCHITECTURE.md). Bước tiếp theo: [PLAN
 khi thử các thiết kế MoE classifier. Các hướng screening multilingual bên dưới là hồ sơ
 trước quyết định này; không phải bước bắt buộc của kế hoạch hiện hành.
 
+## D028 — head gốc và MoE theo use case (ưu tiên từ 2026-12-03)
+
+MNLI/ANLI/SST-2 dùng RoBERTa-base; ViHSD/ViANLI dùng PhoBERT-base. Ma trận run và lịch: [PLAN](experiments/PLAN.md).
+
+```bash
+python scripts/prepare_english_data.py --dataset mnli   # tạo hoặc kiểm tra theo data/manifests
+python scripts/run_lanes.py --account A --mode smoke     # 2 lane song song trên T4 x2
+python scripts/run_lanes.py --account A --mode full      # test tự chạy sau mỗi full run
+python scripts/collect_runs.py --source <output-A> --source <output-B> --dest runs
+python scripts/aggregate_results.py --runs-dir runs --output-dir runs/analysis
+```
+
+Trên Kaggle dùng [notebooks/d028_kaggle_lanes.ipynb](notebooks/d028_kaggle_lanes.ipynb): đặt `ACCOUNT`, smoke, rồi full bằng Save & Run All.
+
 ## Tối ưu MoE head với encoder frozen — ưu tiên từ 2026-11-26
 
 Theo D015, đợt tiếp theo chỉ train router/experts/classifier, freeze weights encoder

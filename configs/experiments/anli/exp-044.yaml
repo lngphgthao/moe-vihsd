@@ -1,0 +1,3 @@
+# D028: ANLI R1-R3 gộp, head gốc RoBERTa-base, full fine-tuning.
+base_config: ../../base/anli.yaml
+experiment_id: exp-044

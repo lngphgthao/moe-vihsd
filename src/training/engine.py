@@ -1,4 +1,5 @@
 """Train/validation và optimizer dùng chung cho hai head."""
+from contextlib import nullcontext
 import math
 import os
 import torch
@@ -8,7 +9,71 @@ from src.models.factory import model_inputs_from_batch, standardize_model_output
 from src.training.losses import compute_task_loss
 from src.evaluation.metrics import compute_classification_metrics
 
-def evaluate(model, loader, device, label_names=None):
+PRECISIONS = {None: None, "fp16": torch.float16, "bf16": torch.bfloat16}
+
+
+def resolve_precision(training, device):
+    """Trả về precision thực dùng; fp16 chỉ bật trên CUDA, CPU chạy fp32."""
+    precision = training.get("mixed_precision")
+    if precision not in PRECISIONS:
+        raise ValueError("training.mixed_precision must be null, fp16 or bf16")
+    if precision == "fp16" and device.type != "cuda":
+        print("mixed_precision=fp16 requires CUDA; running fp32 on this device.")
+        return None
+    return precision
+
+
+def autocast(device, precision):
+    if precision is None:
+        return nullcontext()
+    return torch.autocast(device_type=device.type, dtype=PRECISIONS[precision])
+
+
+def create_scheduler(optimizer, training, total_steps):
+    """Linear warmup rồi linear decay về 0 theo optimizer step; null giữ LR cố định."""
+    name = training.get("lr_scheduler")
+    if name is None:
+        return None
+    if name != "linear":
+        raise ValueError("training.lr_scheduler must be null or linear")
+    ratio = float(training.get("warmup_ratio", 0.0))
+    if not 0.0 <= ratio < 1.0:
+        raise ValueError("training.warmup_ratio must be in [0, 1)")
+    warmup = int(ratio * total_steps)
+
+    def factor(step):
+        if warmup and step < warmup:
+            return step / warmup
+        return max(0.0, (total_steps - step) / max(1, total_steps - warmup))
+
+    return torch.optim.lr_scheduler.LambdaLR(optimizer, factor)
+
+
+def _non_finite(parameters):
+    """Một lần đồng bộ GPU cho cả danh sách; chỉ liệt kê tên khi có lỗi."""
+    parameters = [(name, p) for name, p in parameters if p.is_floating_point()]
+    if not parameters:
+        return []
+    if torch.stack([torch.isfinite(p).all() for _, p in parameters]).all():
+        return []
+    return [name for name, p in parameters if not torch.isfinite(p).all()]
+
+
+MAX_CONSECUTIVE_SKIPPED_STEPS = 100
+DEADLINE_ENV = "TRAIN_DEADLINE_UNIX"
+
+
+def training_deadline():
+    """Mốc Unix time phải dừng train (đặt bởi run_lanes); None nếu không giới hạn."""
+    import time
+    value = os.environ.get(DEADLINE_ENV)
+    if not value:
+        return None
+    deadline = float(value)
+    return lambda: time.time() >= deadline
+
+
+def evaluate(model, loader, device, label_names=None, precision=None):
     model.eval()
     total_loss = 0.0
     total_examples = 0
@@ -17,7 +82,9 @@ def evaluate(model, loader, device, label_names=None):
     with torch.no_grad():
         for batch in loader:
             labels = batch["labels"].to(device)
-            logits, _ = standardize_model_output(model(**model_inputs_from_batch(batch, device)))
+            with autocast(device, precision):
+                logits, _ = standardize_model_output(model(**model_inputs_from_batch(batch, device)))
+            logits = logits.float()
             total_loss += F.cross_entropy(logits, labels, reduction="sum").item()
             total_examples += labels.numel()
             preds = logits.argmax(dim=-1).cpu().tolist()
@@ -38,8 +105,16 @@ def evaluate(model, loader, device, label_names=None):
 def train_epoch(
     model, loader, optimizer, device, balance_factor, epoch, total_epochs, config,
     label_names=None, *, initial_step=0, on_evaluate=None,
+    scaler=None, scheduler=None, precision=None, stop_requested=None,
 ):
+    """Train một epoch; ``stop_requested`` trả True thì đánh giá tại bước hiện tại rồi dừng."""
+    import time
     model.train()
+    started = time.perf_counter()
+    steps_done = 0
+    stopped_early = False
+    skipped_steps = 0
+    consecutive_skips = 0
     total_loss = 0.0
     total_auxiliary_loss = 0.0
     total_classification_loss = 0.0
@@ -65,6 +140,11 @@ def train_epoch(
             "macro_f1": cls_metrics["macro_f1"],
             "weighted_f1": cls_metrics["weighted_f1"],
             "per_class_f1": cls_metrics["per_class_f1"],
+            "skipped_steps": skipped_steps,
+            "learning_rate": optimizer.param_groups[0]["lr"],
+            "steps": steps_done,
+            "examples_per_second": total_examples / max(time.perf_counter() - started, 1e-9),
+            "stopped_early": stopped_early,
         }
 
     progress = tqdm(
@@ -85,17 +165,18 @@ def train_epoch(
                 f"Non-finite input tensor at epoch={epoch} batch={batch_index}: "
                 f"{', '.join(invalid_input)}"
             )
-        invalid_parameters = [
-            name for name, parameter in model.named_parameters()
-            if parameter.is_floating_point() and not torch.isfinite(parameter).all()
-        ]
+        # Tham số chỉ đổi sau optimizer step (đã kiểm tra bên dưới); kiểm tra
+        # toàn bộ một lần ở batch đầu mỗi epoch, gồm weights nạp từ checkpoint.
+        invalid_parameters = _non_finite(model.named_parameters()) if batch_index == 1 else []
         if invalid_parameters:
             raise ValueError(
                 f"Non-finite model parameters before forward at epoch={epoch} batch={batch_index}: "
                 f"{', '.join(invalid_parameters[:5])}"
             )
         optimizer.zero_grad(set_to_none=True)
-        logits, aux = standardize_model_output(model(**model_inputs_from_batch(batch, device)))
+        with autocast(device, precision):
+            logits, aux = standardize_model_output(model(**model_inputs_from_batch(batch, device)))
+        logits = logits.float()
         if not torch.isfinite(logits).all():
             raise ValueError(
                 f"Non-finite logits at epoch={epoch} batch={batch_index}; "
@@ -110,18 +191,38 @@ def train_epoch(
                 f"classification={float(classification_loss.detach()) if torch.isfinite(classification_loss) else 'non-finite'}, "
                 f"balance={float(torch.as_tensor(balance_loss).detach()) if torch.isfinite(torch.as_tensor(balance_loss)) else 'non-finite'}"
             )
-        loss.backward()
+        if scaler is not None:
+            scaler.scale(loss).backward()
+            scaler.unscale_(optimizer)
+        else:
+            loss.backward()
         grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         if not torch.isfinite(grad_norm):
-            raise ValueError(
-                f"Non-finite gradient norm at epoch={epoch} batch={batch_index}; "
-                "check logits, backbone precision and optimizer inputs"
-            )
-        optimizer.step()
-        non_finite_parameters = [
-            name for name, parameter in model.named_parameters()
-            if parameter.is_floating_point() and not torch.isfinite(parameter).all()
-        ]
+            if scaler is None:
+                raise ValueError(
+                    f"Non-finite gradient norm at epoch={epoch} batch={batch_index}; "
+                    "check logits, backbone precision and optimizer inputs"
+                )
+            # fp16 overflow: GradScaler bỏ qua step này và giảm loss scale.
+            skipped_steps += 1
+            consecutive_skips += 1
+            if consecutive_skips >= MAX_CONSECUTIVE_SKIPPED_STEPS:
+                raise ValueError(
+                    f"{consecutive_skips} consecutive fp16 steps had non-finite gradients "
+                    f"at epoch={epoch} batch={batch_index}"
+                )
+        else:
+            consecutive_skips = 0
+        if scaler is not None:
+            scaler.step(optimizer)
+            scaler.update()
+        else:
+            optimizer.step()
+        if scheduler is not None:
+            scheduler.step()
+        non_finite_parameters = _non_finite(
+            (name, p) for name, p in model.named_parameters() if p.requires_grad
+        )
         if non_finite_parameters:
             raise ValueError(
                 f"Optimizer produced non-finite parameters at epoch={epoch} batch={batch_index}: "
@@ -139,14 +240,20 @@ def train_epoch(
         total_examples += labels.size(0)
         progress.set_postfix(loss=f"{total_loss / total_examples:.4f}", accuracy=f"{total_correct / total_examples:.3f}")
         global_step = initial_step + batch_index
+        steps_done = batch_index
         final_step = epoch == total_epochs and batch_index == len(loader)
+        stop = stop_requested is not None and not final_step and stop_requested()
+        if stop:
+            stopped_early = True
         if eval_frequency and on_evaluate is not None and (
-            global_step % eval_frequency == 0 or final_step
+            global_step % eval_frequency == 0 or final_step or stop
         ):
             try:
                 on_evaluate(current_metrics(), epoch, global_step)
             finally:
                 model.train()
+        if stop:
+            break
     return current_metrics()
 
 
@@ -269,11 +376,18 @@ def run_training(config, config_path, overrides, run_id=None, *, tracker=None):
             artifacts.manifest["model_revision"] = getattr(native_config, "_commit_hash", None)
             artifacts.manifest["parameters"] = {"total": sum(p.numel() for p in model.parameters()),
                                                 "trainable": sum(p.numel() for p in model.parameters() if p.requires_grad)}
+            precision = resolve_precision(config["training"], device)
+            scaler = torch.amp.GradScaler(device.type) if precision == "fp16" else None
+            artifacts.manifest["precision"] = precision or "fp32"
             groups = create_optimizer_param_groups(model, config["training"])
             artifacts.manifest["optimizer_groups"] = [{"name": g["name"], "lr": g["lr"],
                 "parameters": sum(p.numel() for p in g["params"])} for g in groups]
             print("Optimizer groups:", artifacts.manifest["optimizer_groups"])
             optimizer = torch.optim.AdamW(groups, weight_decay=float(config["training"].get("weight_decay", 0.0)))
+            scheduler = create_scheduler(
+                optimizer, config["training"],
+                int(config["training"]["epochs"]) * len(bundle.loaders["train"]),
+            )
             if config.get("logging", {}).get("use_wandb", False):
                 try:
                     import wandb
@@ -296,7 +410,9 @@ def run_training(config, config_path, overrides, run_id=None, *, tracker=None):
 
             def validate(train_metrics, epoch, global_step):
                 nonlocal best_score, best, sync_failed
-                validation = evaluate(model, bundle.loaders["validation"], device, bundle.label_names)
+                evaluation_started = time.perf_counter()
+                validation = evaluate(model, bundle.loaders["validation"], device, bundle.label_names, precision)
+                validation["seconds"] = time.perf_counter() - evaluation_started
                 artifacts.metric("train", {**train_metrics, "balance_loss_coef": factor}, epoch, global_step)
                 artifacts.metric("validation", validation, epoch, global_step)
                 if not math.isfinite(validation["macro_f1"]) or not math.isfinite(validation["loss"]):
@@ -317,15 +433,27 @@ def run_training(config, config_path, overrides, run_id=None, *, tracker=None):
                         print(f"W&B logging pending: {error}")
 
             epochs = int(config["training"]["epochs"])
+            stop_requested = training_deadline()
+            artifacts.manifest["time_budget"] = {"deadline_unix": os.environ.get(DEADLINE_ENV), "stopped_early": False}
             artifacts.manifest["training_started_at"] = now()
             artifacts.save_manifest()
             for epoch in range(1, epochs + 1):
                 train_metrics = train_epoch(model, bundle.loaders["train"], optimizer, device, factor,
                                             epoch, epochs, config, bundle.label_names,
-                                            initial_step=step, on_evaluate=validate)
-                step += len(bundle.loaders["train"])
+                                            initial_step=step, on_evaluate=validate,
+                                            scaler=scaler, scheduler=scheduler, precision=precision,
+                                            stop_requested=stop_requested)
+                step += train_metrics["steps"]
                 if not config["training"].get("eval_frequency"):
                     validate(train_metrics, epoch, step)
+                if train_metrics["stopped_early"]:
+                    # Hết thời gian phiên: giữ best checkpoint đến bước này, ghi rõ budget thực tế.
+                    planned = epochs * len(bundle.loaders["train"])
+                    artifacts.manifest["time_budget"].update(stopped_early=True, stopped_epoch=epoch,
+                                                             stopped_step=step, planned_steps=planned)
+                    best["stopped_early"] = {"epoch": epoch, "step": step, "planned_steps": planned}
+                    print(f"Deadline reached: stopped at epoch={epoch} step={step}/{planned}")
+                    break
             artifacts.manifest["training_finished_at"] = now()
             artifacts.save_manifest()
             model.load_state_dict(load_file(str(checkpoint), device=str(device)))
@@ -337,6 +465,11 @@ def run_training(config, config_path, overrides, run_id=None, *, tracker=None):
                             "cuda_peak_allocated_bytes": torch.cuda.max_memory_allocated() if device.type == "cuda" else None}
             write_json(artifacts.path / "summary.json", best)
             update_tracker(artifacts.run_id, {f"val_{k}": v for k, v in best["validation"].items()}, tracker=artifacts.tracker)
+            if "stopped_early" in best:
+                stopped = best["stopped_early"]
+                update_tracker(artifacts.run_id, {"notes": f"stopped at session deadline: step {stopped['step']}/"
+                                                            f"{stopped['planned_steps']} (epoch {stopped['epoch']})"},
+                               tracker=artifacts.tracker)
             artifacts.manifest.update(status="completed", finished_at=now())
         except BaseException as error:
             traceback.print_exc()

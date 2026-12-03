@@ -6,7 +6,7 @@ from pathlib import Path
 import torch
 from safetensors.torch import load_file
 from src.models.factory import build_model, model_inputs_from_batch
-from src.training.engine import prepare_run_data
+from src.training.engine import autocast, prepare_run_data, resolve_precision
 from src.evaluation.metrics import compute_classification_metrics, compute_prediction_diagnostics
 from src.utils import load_config, set_seed
 from src.utils.artifacts import now, write_json
@@ -38,12 +38,16 @@ def evaluate_run(run_dir):
         raise ValueError("Checkpoint must be inside the selected run")
     model.load_state_dict(load_file(str(checkpoint), device=str(device)))
     model.eval()
+    # Cùng precision với lúc chọn checkpoint trên validation.
+    precision = resolve_precision(config["training"], device)
     labels, predictions, probabilities = [], [], []
     loss_sum = 0.0
     with torch.no_grad():
         for batch in bundle.loaders["test"]:
             actual = batch["labels"].to(device)
-            logits, _ = model(**model_inputs_from_batch(batch, device))
+            with autocast(device, precision):
+                logits, _ = model(**model_inputs_from_batch(batch, device))
+            logits = logits.float()
             loss_sum += float(torch.nn.functional.cross_entropy(logits, actual, reduction="sum"))
             labels.extend(actual.cpu().tolist())
             predictions.extend(logits.argmax(-1).cpu().tolist())
@@ -51,7 +55,7 @@ def evaluate_run(run_dir):
     metrics = compute_classification_metrics(labels, predictions, bundle.label_names)
     diagnostics = compute_prediction_diagnostics(labels, predictions, bundle.label_names)
     result = {"split": "test", "checkpoint": summary["checkpoint"], "evaluated_at": now(),
-              "run_id": manifest["run_id"], "seed": config["seed"],
+              "run_id": manifest["run_id"], "seed": config["seed"], "precision": precision or "fp32",
               "loss": loss_sum / len(labels), **metrics, **diagnostics}
     output.mkdir(exist_ok=True)
     write_json(output / "test.json", result)

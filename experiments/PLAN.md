@@ -1,5 +1,38 @@
 # Kế hoạch thực nghiệm hiện hành
 
+## D028 — so sánh head gốc và MoE theo use case, hạn 2026-12-17
+
+| Dataset | Backbone | Head gốc full FT | MoE full FT | MoE frozen | MoE 2 giai đoạn | Lane |
+|---|---|---|---|---|---|---|
+| MNLI (lớn) | RoBERTa-base | exp-041 run-100 | exp-042 run-110 | exp-043 run-120 | — | a0, a1, b0 |
+| ANLI (lớn, khó) | RoBERTa-base | exp-044 run-140 | exp-045 run-150 | exp-046 run-160 | — | c0, c1, d0 |
+| SST-2 (dễ) | RoBERTa-base | exp-047 run-130 | — | — | exp-048 → exp-049 (run-131/132) | b1 |
+| ViANLI (nhỏ) | PhoBERT-base | exp-050 run-170 | — | — | exp-051 → exp-052 (run-171/172) | d1 |
+| ViHSD (nhỏ) | PhoBERT-base | exp-053 run-173 | — | — | exp-054 → exp-055 (run-174/175) | d1 |
+
+Thứ tự trên mỗi tài khoản Kaggle (T4 x2, `notebooks/d028_kaggle_lanes.ipynb`):
+1. Push code; mỗi tài khoản đặt `ACCOUNT`, chạy `RUN_MODE="smoke"`; cả hai lane phải `ok`.
+2. `RUN_MODE="full"`, Save & Run All (Commit). Test chạy tự động sau mỗi full run.
+3. Tải output, gộp bằng `python scripts/collect_runs.py --source <dir> ... --dest runs`,
+   rồi `python scripts/aggregate_results.py --runs-dir runs --output-dir runs/analysis`.
+4. Retry hoặc seed mới dùng ID còn trống trong dải của lane (run-1X6..1X9) và đối chiếu W&B.
+
+**Đề xuất chờ GVHD duyệt (2026-12-03): early stopping cho stage frozen.** Chưa triển khai.
+- Stage 1 (warm-up head) của SST-2/ViANLI/ViHSD (exp-048/051/054): giảm từ 50 xuống tối đa
+  20 epoch, early stopping patience 5 lượt validation, min_delta 0.001, giữ LR head 1e-4,
+  router 3e-5. Kết quả báo cáo là stage 2; stage 1 ghi epoch dừng.
+- MNLI/ANLI frozen (exp-043/046): patience 5 lượt đánh giá giữa epoch, giữ trần epoch.
+- Không áp dụng cho full FT (3–7 epoch, scheduler tính theo tổng epoch).
+- Bằng chứng: mô phỏng trên ViHSD frozen exp-032/034/035/036 (LR thấp, 50 epoch), patience 5
+  dừng ở epoch 9–18, val F1 thấp hơn best 0.05–0.08; patience 10 gần như không tiết kiệm.
+  Head frozen cải thiện chậm tới epoch 40–47. Chưa biết head stage 1 yếu hơn có làm stage 2
+  kém đi không; nếu còn GPU, ablation ViHSD stage 1 early stop vs 50 epoch.
+- Nếu được duyệt: thêm `training.early_stopping`, ghi D029; nếu chưa, lane chạy như config hiện tại.
+
+Lịch dự kiến: 3–4/12 smoke GPU; 5–6/12 full seed 42 trên 4 tài khoản; 7–10/12 thêm seed
+cho SST-2/ViANLI/ViHSD và chạy lại run lỗi; dừng GPU 11/12; 12–16/12 viết báo cáo, làm slide.
+Mọi số là validation để phát triển; test chỉ báo cáo kèm gap theo D028.
+
 ## Follow-up exp-040 — 2026-12-02
 
 Kế thừa exp-039 và giảm riêng encoder LR 1e-5→3e-6; giữ head/router LR=3e-5,

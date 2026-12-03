@@ -1,0 +1,53 @@
+dataset: sst2
+decision: D028
+source:
+  name: nyu-mll/glue
+  config: sst2
+  revision: bcdcba79d07bc864c1c254ccfcedcce55bcc9a8c
+derivation:
+  train: train minus 2000 stratified holdout (seed 42)
+  validation: 2000 stratified holdout from train (seed 42)
+  test: validation
+schema:
+  input_mode: single
+  text_columns:
+  - sentence
+  label_column: label
+splits:
+  train: 65349
+  validation: 2000
+  test: 872
+content_sha256:
+  train: 7fcfbbefe2aec6133530c8aa4a8ecb3f1d72cc225c604cd4417da53c45b3b17a
+  validation: 059273177d81ee92fd16e1e209862007f35e8e290bf0adc90c49949d2d1ba286
+  test: 06a67d19c7b2be2f0b0995b68cb212115d8b9b4f9d08b851931e8d2b8bbac442
+labels:
+- negative
+- positive
+content_hash: sha256 over JSON batches (10k rows) of text columns + label, in split
+  order
+created_at: '2026-12-03T04:52:30.479805+00:00'
+created_with:
+  datasets: 3.6.0
+  python: 3.12.6
+local_path: data/processed/sst2
+token_lengths:
+  tokenizer: FacebookAI/roberta-base
+  tokenizer_revision: e2da8e2f811d1448a5b465c236feacd80ffbac7b
+  max_length: 64
+  splits:
+    train:
+      mean: 14.36
+      p95: 34
+      max: 67
+      truncated_fraction: 3.0e-05
+    validation:
+      mean: 14.33
+      p95: 34
+      max: 65
+      truncated_fraction: 0.0005
+    test:
+      mean: 26.01
+      p95: 45
+      max: 63
+      truncated_fraction: 0.0

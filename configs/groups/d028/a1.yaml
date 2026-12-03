@@ -1,0 +1,8 @@
+# D028 lane a1: tài khoản Kaggle A, GPU 1. Dải run ID run-110..run-119
+# chỉ dùng cho lane này (seed 42); seed/retry sau dùng ID còn trống trong dải.
+# Stage 2 nhận best checkpoint của stage 1 trong cùng lần gọi (init_from).
+evaluate_test: true
+runs:
+  - run_id: run-110
+    config: ../../experiments/mnli/exp-042.yaml
+    seed: 42

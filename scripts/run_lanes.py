@@ -1,0 +1,143 @@
+"""Chạy các lane D028 của một tài khoản Kaggle: mỗi lane một GPU, đồng thời.
+
+Usage:
+    python scripts/run_lanes.py --account A --mode smoke
+    python scripts/run_lanes.py --account A --mode full
+    python scripts/run_lanes.py --lanes b1 --mode full   # chạy lại một lane cụ thể
+
+Mỗi lane là ``configs/groups/d028/<lane>.yaml``. Trước khi train, script chuẩn bị
+hoặc kiểm tra dữ liệu tiếng Anh theo manifest. Smoke ghi vào ``$RUNS_DIR_smoke``,
+tắt W&B và tự cấp ID mới; full dùng ID trong group, chạy test sau mỗi run,
+và tiếp tục các entry độc lập khi một run lỗi. Mỗi lane có log riêng.
+"""
+import argparse
+import os
+from pathlib import Path
+import subprocess
+import sys
+import threading
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from src.utils import load_config
+
+LANE_DIR = ROOT / "configs/groups/d028"
+PREPARED = {"mnli", "anli", "sst2"}
+BENCH_TRAIN_SAMPLES = 3200
+BENCH_EVAL_SAMPLES = 512
+# Kaggle cắt session ở 12 giờ; chừa thời gian cài đặt, test cuối, aggregate và lưu output.
+DEFAULT_BUDGET_HOURS = 11.5
+
+
+def account_lanes(account):
+    lanes = sorted(path.stem for path in LANE_DIR.glob(f"{account.lower()}[0-9].yaml"))
+    if not lanes:
+        raise ValueError(f"No lanes for account {account!r} in {LANE_DIR}")
+    return lanes
+
+
+def lane_datasets(lanes):
+    datasets = set()
+    for lane in lanes:
+        group_path = LANE_DIR / f"{lane}.yaml"
+        for entry in load_config(group_path)["runs"]:
+            config = load_config((group_path.parent / entry["config"]).resolve())
+            datasets.add(config["dataset"]["id"])
+    return sorted(datasets)
+
+
+def lane_command(lane, mode):
+    command = [sys.executable, "scripts/run_group.py", "--group-config", str(LANE_DIR / f"{lane}.yaml")]
+    if mode == "smoke":
+        return command + ["--smoke-test", "--auto-run-ids", "--set", "logging.use_wandb=false"]
+    if mode == "bench":
+        # Profile smoke (không bao giờ được collect) nhưng đủ batch để đo tốc độ thật;
+        # scripts/estimate_lanes.py ngoại suy ra giờ của full lane.
+        return command + ["--smoke-test", "--auto-run-ids", "--no-evaluate-test", "--continue-on-error",
+                          "--set", "logging.use_wandb=false",
+                          "--set", f"training.smoke.max_train_samples={BENCH_TRAIN_SAMPLES}",
+                          "--set", f"training.smoke.max_eval_samples={BENCH_EVAL_SAMPLES}"]
+    return command + ["--no-smoke-test", "--continue-on-error"]
+
+
+def prepare_data(datasets):
+    for name in datasets:
+        if name in PREPARED:
+            subprocess.run([sys.executable, "scripts/prepare_english_data.py", "--dataset", name,
+                            "--skip-length-stats"], cwd=ROOT, check=True)
+        elif not (ROOT / "data/processed" / f"{name}_segmented").is_dir():
+            raise FileNotFoundError(f"data/processed/{name}_segmented is missing; restore it before running")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Run D028 lanes concurrently, one GPU per lane.")
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--account", help="A, B, C or D")
+    target.add_argument("--lanes", nargs="+", help="Explicit lane names, e.g. a0 b1")
+    parser.add_argument("--mode", choices=["smoke", "bench", "full"], required=True)
+    parser.add_argument("--budget-hours", type=float, default=DEFAULT_BUDGET_HOURS,
+                        help="Full: run đang chạy dừng có kiểm soát sau chừng này giờ kể từ lúc gọi script")
+    parser.add_argument("--gpus", type=int, default=None, help="Default: visible CUDA device count")
+    parser.add_argument("--dry-run", action="store_true", help="Print commands without running")
+    args = parser.parse_args(argv)
+    started = time.time()
+
+    lanes = args.lanes or account_lanes(args.account)
+    for lane in lanes:
+        if not (LANE_DIR / f"{lane}.yaml").is_file():
+            raise ValueError(f"Unknown lane {lane!r}")
+    runs_dir = Path(os.environ.get("RUNS_DIR", ROOT / "runs"))
+    if args.mode != "full":
+        runs_dir = runs_dir.with_name(f"{runs_dir.name}_{args.mode}")
+    gpus = args.gpus
+    if gpus is None:
+        import torch
+        gpus = torch.cuda.device_count()
+    datasets = lane_datasets(lanes)
+    print(f"Lanes {lanes}; datasets {datasets}; RUNS_DIR={runs_dir}; GPUs={gpus}")
+    if args.dry_run:
+        for lane in lanes:
+            print(lane, " ".join(lane_command(lane, args.mode)))
+        return 0
+    prepare_data(datasets)
+    runs_dir.mkdir(parents=True, exist_ok=True)
+
+    # Lane i chạy trên GPU i % gpus; khi ít GPU hơn lane, các lane cùng GPU chạy nối tiếp.
+    slots = max(gpus, 1)
+    statuses = {}
+
+    def run_slot(slot, queue):
+        env = {**os.environ, "RUNS_DIR": str(runs_dir), "PYTHONUNBUFFERED": "1"}
+        if args.mode == "full":
+            # engine dừng run đang chạy tại deadline; run_group không bắt đầu run mới khi sắp hết giờ.
+            env["TRAIN_DEADLINE_UNIX"] = str(started + args.budget_hours * 3600)
+        if gpus:
+            env["CUDA_VISIBLE_DEVICES"] = str(slot)
+        for lane in queue:
+            log = runs_dir / f"lane_{lane}.log"
+            print(f"GPU slot {slot}: start {lane}; log {log}", flush=True)
+            with log.open("a", encoding="utf-8") as stream:
+                # Lane lỗi không chặn lane sau trên cùng GPU.
+                statuses[lane] = subprocess.run(lane_command(lane, args.mode), cwd=ROOT, env=env,
+                                                stdout=stream, stderr=subprocess.STDOUT).returncode
+            print(f"GPU slot {slot}: {lane} exited {statuses[lane]}", flush=True)
+
+    threads = [threading.Thread(target=run_slot, args=(slot, lanes[slot::slots]))
+               for slot in range(slots) if lanes[slot::slots]]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    failed = {lane: statuses.get(lane, "no status") for lane in lanes if statuses.get(lane) != 0}
+    for lane in lanes:
+        print(f"lane {lane}: {'ok' if lane not in failed else f'FAILED ({failed[lane]})'}")
+    if failed:
+        print("Xem lane_<lane>.log và console.log của từng run; run thành công vẫn giữ artifact.")
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

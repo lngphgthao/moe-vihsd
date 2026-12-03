@@ -1,0 +1,3 @@
+# D028: SST-2, head gốc RoBERTa-base, full fine-tuning.
+base_config: ../../base/sst2.yaml
+experiment_id: exp-047

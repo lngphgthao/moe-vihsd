@@ -79,3 +79,72 @@ Mỗi phép so sánh tiếp theo cần giữ dataset, backbone/revision, split, 
 ## 7. Nguồn dữ liệu
 
 Metric lấy từ `artifacts/cmoe_vihsd/exp-*/summary.json`; riêng exp-034 lấy từ `metrics.jsonl`. Cấu hình và quan hệ đối chứng lấy từ `configs/experiments/vihsd/exp-*.yaml`; cách diễn giải thiết kế theo D017, D020–D024 trong [DECISIONS](../docs/DECISIONS.md). Tình trạng dự kiến và cổng nghiên cứu xem tại [PLAN](PLAN.md). Không gộp dữ liệu lịch sử trước refactor vào bảng này.
+
+## 8. PhoBERT ViHSD: exp-011 và fine-tune tiếp exp-038/039/040
+
+Đối chiếu artifact local ngày 2026-12-02. Tất cả full run, seed 42, cùng split ViHSD
+(train 24048 / validation 2672 / test 6680), backbone PhoBERT-base revision
+`01daacda68afe13d83023d16ec647239e344a1e6`, max length 128. Checkpoint được chọn
+theo validation macro F1. Bảng ghi thang điểm 0–1; số được làm tròn 4 chữ số.
+
+| Experiment | Run ID* | Thiết lập | Val loss | Val accuracy | Val macro F1 | Val weighted F1 | Test loss | Test accuracy | Test macro F1 | Test weighted F1 |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| exp-011 | run-021 | Original head; fine-tune toàn bộ; LR 1e-5 | 0.5097 | 0.8671 | **0.6794** | **0.8667** | 0.5105 | **0.8692** | **0.6566** | **0.8686** |
+| exp-038 | run-058 | MoE mean/top-2, coef 0; khởi tạo từ exp-035; encoder LR 1e-5, head 1e-4, router 3e-5 | 1.2384 | **0.8679** | 0.6537 | 0.8605 | 1.2208 | 0.8597 | 0.6060 | 0.8522 |
+| exp-039 | run-058* | Như exp-038, head LR giảm còn 3e-5 | 0.7422 | 0.8593 | 0.6441 | 0.8548 | 0.7381 | 0.8576 | 0.6220 | 0.8545 |
+| exp-040 | run-063 | Như exp-039, encoder LR giảm còn 3e-6; checkpoint nguồn là đường dẫn Drive riêng | 0.5830 | 0.8597 | 0.6314 | 0.8513 | 0.5946 | 0.8533 | 0.5958 | 0.8470 |
+
+| Experiment | Val F1 CLEAN | Val F1 OFFENSIVE | Val F1 HATE | Test F1 CLEAN | Test F1 OFFENSIVE | Test F1 HATE |
+|---|---:|---:|---:|---:|---:|---:|
+| exp-011 | 0.9353 | **0.5202** | 0.5827 | **0.9375** | **0.4466** | **0.5857** |
+| exp-038 | 0.9349 | 0.4367 | **0.5896** | 0.9314 | 0.3466 | 0.5401 |
+| exp-039 | 0.9310 | 0.4359 | 0.5654 | 0.9293 | 0.3779 | 0.5589 |
+| exp-040 | 0.9304 | 0.3988 | 0.5650 | 0.9271 | 0.3166 | 0.5436 |
+
+### Quan sát
+
+- Exp-011 có macro F1 cao nhất cả validation và test trong bốn artifact: 0.6794/0.6566.
+  Đây là baseline original độc lập. Resolved config exp-038/039 trỏ tới checkpoint
+  exp-035; exp-040 ghi đường dẫn Drive khác nên artifact hiện có không xác nhận nguồn
+  checkpoint đó. Pooling cũng khác: exp-011 dùng native PhoBERT sequence
+  classification head trên biểu diễn CLS; ba MoE dùng masked mean của hidden states
+  tại mọi vị trí `attention_mask=1` (có cả special tokens). Vì vậy đối chiếu này không
+  cô lập hiệu ứng loại head hay pooling.
+- Trong ba run MoE, exp-038 đứng đầu validation macro F1 (0.6537), nhưng exp-039
+  đứng đầu test macro F1 (0.6220). Thứ tự trên validation không dự báo thứ tự test
+  giữa các cấu hình này; không chọn lại cấu hình bằng test.
+- Từ exp-038 sang exp-039, chỉ giảm head LR: validation macro F1 giảm 0.0096,
+  test macro F1 tăng 0.0160. Từ exp-039 sang exp-040, giảm encoder LR: validation
+  macro F1 giảm 0.0127 và test macro F1 giảm 0.0263. Mỗi cấu hình chỉ có một seed,
+  do đó đây là mô tả screening, không phải ước lượng hiệu ứng ổn định.
+- CLEAN là lớp dễ nhất (test F1 khoảng 0.927–0.938). OFFENSIVE là điểm yếu nhất;
+  exp-011 đạt 0.4466 test F1, cao hơn ba MoE (0.3166–0.3779). HATE test F1 dao động
+  0.5401–0.5857, cao nhất ở exp-011.
+- Validation-to-test macro F1 giảm lần lượt 0.0228, 0.0477, 0.0220, 0.0356 cho
+  exp-011/038/039/040. Chênh lệch này mô tả các split hiện có, không tự nó chứng minh
+  overfitting hay thay thế phân tích nhiều seed.
+- Khác biệt pooling có thể ảnh hưởng đáng kể đến biểu diễn đầu vào và F1 theo lớp;
+  không thể quy phần chênh exp-011 so với MoE cho riêng pooling từ các run này vì
+  đồng thời khác classifier/head và lịch sử train (checkpoint exp-040 chưa xác minh).
+  Một phép
+  screening MoE riêng trước đó (exp-021 CLS → exp-034 masked mean) tăng validation
+  macro F1 khoảng 0.0220, nhưng dùng encoder frozen và budget 50 epoch; đó chỉ là tín
+  hiệu trong thiết lập ấy, không phải ước lượng hiệu ứng pooling cho exp-011/038–040.
+
+### Chất lượng hồ sơ và giới hạn
+
+- `summary.json` cung cấp validation; `evaluation/test.json` cung cấp test và per-class
+  metrics. Cả bốn manifest ghi `completed`, `verification=unverified`, `wandb_sync=synced`.
+  Tracker CSV hiện không có dòng cho bốn experiment này.
+- Run ID `run-058` bị trùng giữa exp-038 và exp-039, trong khi W&B URL và config
+  fingerprint khác nhau. Cần sửa/đối chiếu định danh tracker với W&B trước khi đánh dấu
+  verified; bảng này phân biệt kết quả bằng experiment ID và artifact path.
+- Test evaluation đã tồn tại trong artifact nhưng hồ sơ hiện có không chứng minh các
+  experiment này là finalist đã khóa trước khi mở test. Vì vậy test được báo cáo như
+  kết quả đã quan sát, không dùng để chọn cấu hình hay tuyên bố xác nhận finalist.
+- Nguồn: `artifacts/cmoe_vihsd/exp-{011,038,039,040}/summary.json`,
+  `evaluation/test.json`, `manifest.json`, `resolved_config.yaml`. `*` đánh dấu ID
+  lặp cần giải quyết; kết quả exp-039 không bị gộp với exp-038.
+- Implementation xác nhận MoE `pooling: mean` dùng trung bình các hidden states có
+  mask 1 tại `src/models/classifier.py`; original gọi native
+  `AutoModelForSequenceClassification` tại `src/models/heads/original.py`.

@@ -20,13 +20,14 @@ class TestGroups(unittest.TestCase):
             run_root = root / "runs"
             calls = []
 
-            def invoke_group(group_path, smoke_test, *, set_overrides, auto_run_ids):
+            def invoke_group(group_path, smoke_test, *, set_overrides, auto_run_ids, **options):
                 return run_group(
                     group_path,
                     smoke_test,
                     tracker=tracker,
                     set_overrides=set_overrides,
                     auto_run_ids=auto_run_ids,
+                    **options,
                 )
 
             group = load_config(ROOT / "configs/groups/vianli_screening.yaml")

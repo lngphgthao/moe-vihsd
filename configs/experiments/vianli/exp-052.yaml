@@ -1,0 +1,11 @@
+# D028: ViANLI, MoE stage 2: full fine-tuning từ best checkpoint exp-051.
+# initial_checkpoint do group runner điền từ best checkpoint của stage 1 (init_from).
+base_config: exp-051.yaml
+experiment_id: exp-052
+model:
+  freeze_backbone: false
+training:
+  epochs: 7
+  learning_rate: 2.0e-05
+  head_learning_rate: 3.0e-05
+  router_learning_rate: 3.0e-05

@@ -15,7 +15,7 @@ import torch
 from datasets import ClassLabel, DatasetDict, load_dataset
 from datasets import config as datasets_config
 from torch.utils.data import DataLoader
-from transformers import AutoTokenizer
+from transformers import AutoTokenizer, DataCollatorWithPadding
 
 # `datasets` kiểm tra optional torchvision VideoReader kể cả với workload chỉ có text.
 # Một số môi trường Colab có torchvision nhưng thiếu video API cần thiết, làm hỏng
@@ -177,12 +177,16 @@ def prepare_data(config: dict) -> DatasetBundle:
     tokenizer = AutoTokenizer.from_pretrained(config["tokenizer"], **tokenizer_kwargs)
 
     # --- Tokenization ---
+    # dynamic_padding: pad theo câu dài nhất trong batch thay vì max_length;
+    # attention_mask loại padding nên đầu ra model không đổi, chỉ giảm tính toán.
+    dynamic_padding = bool(config.get("dynamic_padding", False))
+    padding = False if dynamic_padding else "max_length"
     if input_mode == "single":
         def tokenize(batch):
             encoded = tokenizer(
                 batch[text_column],
                 truncation=True,
-                padding="max_length",
+                padding=padding,
                 max_length=config["max_length"],
             )
             encoded["labels"] = [label_to_id[value] for value in batch[label_column]]
@@ -194,7 +198,7 @@ def prepare_data(config: dict) -> DatasetBundle:
                 batch[premise_column],
                 batch[hypothesis_column],
                 truncation=True,
-                padding="max_length",
+                padding=padding,
                 max_length=config["max_length"],
             )
             encoded["labels"] = [label_to_id[value] for value in batch[label_column]]
@@ -210,7 +214,12 @@ def prepare_data(config: dict) -> DatasetBundle:
     keep_columns = ["input_ids", "attention_mask", "labels"]
     if "token_type_ids" in tokenized[config["train_split"]].column_names:
         keep_columns.append("token_type_ids")
-    tokenized.set_format(type="torch", columns=keep_columns)
+    if dynamic_padding:
+        tokenized = tokenized.select_columns(keep_columns)
+        collate_fn = DataCollatorWithPadding(tokenizer, return_tensors="pt")
+    else:
+        tokenized.set_format(type="torch", columns=keep_columns)
+        collate_fn = None
 
     limit = config.get("max_train_samples")
     if limit:
@@ -243,9 +252,9 @@ def prepare_data(config: dict) -> DatasetBundle:
                 tokenized[split_name] = tokenized[split_name].select(range(min(eval_limit, len(tokenized[split_name]))))
 
     loaders = {
-        "train": DataLoader(tokenized[config["train_split"]], batch_size=config["batch_size"], shuffle=True, num_workers=config["num_workers"]),
-        "validation": DataLoader(tokenized[config["validation_split"]], batch_size=config["batch_size"], num_workers=config["num_workers"]),
-        "test": DataLoader(tokenized[config["test_split"]], batch_size=config["batch_size"], num_workers=config["num_workers"]),
+        "train": DataLoader(tokenized[config["train_split"]], batch_size=config["batch_size"], shuffle=True, num_workers=config["num_workers"], collate_fn=collate_fn),
+        "validation": DataLoader(tokenized[config["validation_split"]], batch_size=config["batch_size"], num_workers=config["num_workers"], collate_fn=collate_fn),
+        "test": DataLoader(tokenized[config["test_split"]], batch_size=config["batch_size"], num_workers=config["num_workers"], collate_fn=collate_fn),
     }
     provenance = {"splits": {name: {"num_examples": len(split), "fingerprint": split._fingerprint}
                              for name, split in raw.items()},

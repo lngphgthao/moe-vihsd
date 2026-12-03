@@ -1,5 +1,12 @@
 # Phạm vi luận văn hiện hành
 
+**Cập nhật 2026-12-03 (D028):** phạm vi mở rộng theo hướng GVHD. So sánh head gốc
+và MoE head (E=4, top-2) trên cùng encoder, cùng dữ liệu, qua MNLI/ANLI (lớn),
+ViHSD/ViANLI/SST-2 (nhỏ/dễ), RoBERTa-base cho tiếng Anh, PhoBERT-base cho tiếng Việt.
+Câu hỏi chính: trường hợp nào nên dùng head nào và train ra sao (full FT, frozen, hai
+giai đoạn), kèm chênh lệch val–test. Chi tiết ở D028; các đoạn dưới mô tả phạm vi D013
+và vẫn đúng cho phần PhoBERT.
+
 Cập nhật phạm vi triển khai 2026-11-24. Nghiên cứu áp dụng Mixture of Experts cho phân lớp văn bản tiếng Việt,
 với MoE tại classifier/head trên encoder dense. ViANLI (premise/hypothesis) và ViHSD
 (single text) là điểm xuất phát. Theo D013, cố định **vinai/phobert-base** cho nghiên cứu

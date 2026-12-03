@@ -1,0 +1,12 @@
+# D028: ViHSD, head gốc PhoBERT, recipe D028; so với exp-011 (batch 16, fp32) là ablation batch/recipe.
+base_config: exp-011.yaml
+experiment_id: exp-053
+dataset:
+  dynamic_padding: true
+training:
+  epochs: 7
+  batch_size: 32
+  learning_rate: 2.0e-05
+  mixed_precision: fp16
+  lr_scheduler: linear
+  warmup_ratio: 0.06

@@ -16,6 +16,8 @@ dataset:
   validation_split: validation
   test_split: test
   tokenization_num_proc: null
+  # D028: true pads theo batch; false giữ padding max_length lịch sử.
+  dynamic_padding: false
   expected_split_sizes:
     train: 24048
     validation: 2672
@@ -42,6 +44,11 @@ training:
   max_train_samples: null
   max_eval_samples: null
   eval_frequency: null
+  # D028: mặc định giữ hành vi lịch sử (fp32, LR cố định, không khởi tạo từ checkpoint).
+  mixed_precision: null
+  lr_scheduler: null
+  warmup_ratio: 0.0
+  initial_checkpoint: null
   smoke:
     epochs: 1
     max_train_samples: 64
