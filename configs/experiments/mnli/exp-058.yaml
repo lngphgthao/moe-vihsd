@@ -1,0 +1,5 @@
+# D029: head gốc full FT trên MNLI với LR head 1e-4 (encoder 2e-5), đối xứng với LR head của exp-042.
+base_config: exp-041.yaml
+experiment_id: exp-058
+training:
+  head_learning_rate: 1.0e-04

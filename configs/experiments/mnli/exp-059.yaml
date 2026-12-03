@@ -1,0 +1,6 @@
+# D029: MoE full FT trên MNLI với một LR chung 2e-5 cho encoder, head và router, đối xứng với exp-041.
+base_config: exp-042.yaml
+experiment_id: exp-059
+training:
+  head_learning_rate: null
+  router_learning_rate: null

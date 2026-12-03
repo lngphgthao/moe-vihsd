@@ -1,0 +1,6 @@
+# D029 lane a1 (sweep LR head): GPU 1. Dải run ID run-190..run-199.
+evaluate_test: true
+runs:
+  - run_id: run-190
+    config: ../../experiments/mnli/exp-059.yaml
+    seed: 42

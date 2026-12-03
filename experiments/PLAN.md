@@ -10,6 +10,25 @@
 | ViANLI (nhỏ) | PhoBERT-base | exp-050 run-170 | — | — | exp-051 → exp-052 (run-171/172) | d1 |
 | ViHSD (nhỏ) | PhoBERT-base | exp-053 run-173 | — | — | exp-054 → exp-055 (run-174/175) | d1 |
 
+Trạng thái 2026-12-03: MNLI (run-100/110/120) và SST-2 (run-130..132) seed 42 đã chạy xong,
+đã collect; còn ANLI (c0, c1, d0) và ViANLI/ViHSD (d1).
+
+## D029 — sweep LR head trên MNLI và SST-2 (chọn bằng validation)
+
+| Dataset | Cấu hình | LR head / router | Experiment | Run | Lane |
+|---|---|---|---|---|---|
+| MNLI | Head gốc full FT | 1e-4 / — | exp-058 | run-180 | d029/a0 |
+| MNLI | MoE full FT | 2e-5 / 2e-5 | exp-059 | run-190 | d029/a1 |
+| MNLI | MoE frozen | 3e-4 / 9e-5; 1e-3 / 3e-4 | exp-056, exp-057 | run-200, 201 | d029/b0 |
+| SST-2 | MoE frozen → stage 2 | 3e-4 / 9e-5 | exp-060 → exp-061 | run-210 → 211 | d029/b1 |
+| SST-2 | MoE frozen → stage 2 | 1e-3 / 3e-4 | exp-062 → exp-063 | run-212 → 213 | d029/b1 |
+| SST-2 | Head gốc full FT | 1e-4 / — | exp-064 | run-214 | d029/b1 |
+
+Chạy bằng notebook với `GROUP_SET="d029"` trên hai tài khoản (A: a0+a1, B: b0+b1), khoảng 2 giờ
+mỗi tài khoản. Trước khi chạy, kiểm tra run-180..214 chưa có trên W&B. Sau khi collect, chọn
+LR theo validation macro F1 cho từng regime; chênh lệch dưới khoảng 0.003 với 1 seed xem là hòa và
+giữ config D028. Config được chọn mới nhận seed bổ sung.
+
 Thứ tự trên mỗi tài khoản Kaggle (T4 x2, `notebooks/d028_kaggle_lanes.ipynb`):
 1. Push code; mỗi tài khoản đặt `ACCOUNT`, chạy `RUN_MODE="smoke"`; cả hai lane phải `ok`.
 2. `RUN_MODE="full"`, Save & Run All (Commit). Test chạy tự động sau mỗi full run.
@@ -27,7 +46,7 @@ Thứ tự trên mỗi tài khoản Kaggle (T4 x2, `notebooks/d028_kaggle_lanes.
   dừng ở epoch 9–18, val F1 thấp hơn best 0.05–0.08; patience 10 gần như không tiết kiệm.
   Head frozen cải thiện chậm tới epoch 40–47. Chưa biết head stage 1 yếu hơn có làm stage 2
   kém đi không; nếu còn GPU, ablation ViHSD stage 1 early stop vs 50 epoch.
-- Nếu được duyệt: thêm `training.early_stopping`, ghi D029; nếu chưa, lane chạy như config hiện tại.
+- Nếu được duyệt: thêm `training.early_stopping`, ghi D030; nếu chưa, lane chạy như config hiện tại.
 
 Lịch dự kiến: 3–4/12 smoke GPU; 5–6/12 full seed 42 trên 4 tài khoản; 7–10/12 thêm seed
 cho SST-2/ViANLI/ViHSD và chạy lại run lỗi; dừng GPU 11/12; 12–16/12 viết báo cáo, làm slide.

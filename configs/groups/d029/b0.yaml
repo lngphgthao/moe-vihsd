@@ -1,0 +1,9 @@
+# D029 lane b0 (sweep LR head MoE frozen trên MNLI): GPU 0. Dải run ID run-200..run-209.
+evaluate_test: true
+runs:
+  - run_id: run-200
+    config: ../../experiments/mnli/exp-056.yaml
+    seed: 42
+  - run_id: run-201
+    config: ../../experiments/mnli/exp-057.yaml
+    seed: 42

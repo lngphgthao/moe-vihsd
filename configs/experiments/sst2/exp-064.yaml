@@ -1,0 +1,5 @@
+# D029: head gốc full FT trên SST-2 với LR head 1e-4 (encoder 2e-5), đối xứng với LR head MoE.
+base_config: exp-047.yaml
+experiment_id: exp-064
+training:
+  head_learning_rate: 1.0e-04

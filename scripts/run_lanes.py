@@ -1,11 +1,12 @@
-"""Chạy các lane D028 của một tài khoản Kaggle: mỗi lane một GPU, đồng thời.
+"""Chạy các lane của một tài khoản Kaggle: mỗi lane một GPU, đồng thời.
 
 Usage:
     python scripts/run_lanes.py --account A --mode smoke
     python scripts/run_lanes.py --account A --mode full
     python scripts/run_lanes.py --lanes b1 --mode full   # chạy lại một lane cụ thể
+    python scripts/run_lanes.py --group-set d029 --account A --mode full   # sweep LR head (D029)
 
-Mỗi lane là ``configs/groups/d028/<lane>.yaml``. Trước khi train, script chuẩn bị
+Mỗi lane là ``configs/groups/<group-set>/<lane>.yaml`` (mặc định ``d028``). Trước khi train, script chuẩn bị
 hoặc kiểm tra dữ liệu tiếng Anh theo manifest. Smoke ghi vào ``$RUNS_DIR_smoke``,
 tắt W&B và tự cấp ID mới; full dùng ID trong group, chạy test sau mỗi run,
 và tiếp tục các entry độc lập khi một run lỗi. Mỗi lane có log riêng.
@@ -23,7 +24,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from src.utils import load_config
 
-LANE_DIR = ROOT / "configs/groups/d028"
+GROUP_ROOT = ROOT / "configs/groups"
+DEFAULT_GROUP_SET = "d028"
 PREPARED = {"mnli", "anli", "sst2"}
 BENCH_TRAIN_SAMPLES = 3200
 BENCH_EVAL_SAMPLES = 512
@@ -31,25 +33,33 @@ BENCH_EVAL_SAMPLES = 512
 DEFAULT_BUDGET_HOURS = 11.5
 
 
-def account_lanes(account):
-    lanes = sorted(path.stem for path in LANE_DIR.glob(f"{account.lower()}[0-9].yaml"))
+def lane_dir(group_set=DEFAULT_GROUP_SET):
+    path = GROUP_ROOT / group_set
+    if not path.is_dir():
+        raise ValueError(f"Unknown group set {group_set!r}: {path} is missing")
+    return path
+
+
+def account_lanes(account, group_set=DEFAULT_GROUP_SET):
+    directory = lane_dir(group_set)
+    lanes = sorted(path.stem for path in directory.glob(f"{account.lower()}[0-9].yaml"))
     if not lanes:
-        raise ValueError(f"No lanes for account {account!r} in {LANE_DIR}")
+        raise ValueError(f"No lanes for account {account!r} in {directory}")
     return lanes
 
 
-def lane_datasets(lanes):
+def lane_datasets(lanes, group_set=DEFAULT_GROUP_SET):
     datasets = set()
     for lane in lanes:
-        group_path = LANE_DIR / f"{lane}.yaml"
+        group_path = lane_dir(group_set) / f"{lane}.yaml"
         for entry in load_config(group_path)["runs"]:
             config = load_config((group_path.parent / entry["config"]).resolve())
             datasets.add(config["dataset"]["id"])
     return sorted(datasets)
 
 
-def lane_command(lane, mode):
-    command = [sys.executable, "scripts/run_group.py", "--group-config", str(LANE_DIR / f"{lane}.yaml")]
+def lane_command(lane, mode, group_set=DEFAULT_GROUP_SET):
+    command = [sys.executable, "scripts/run_group.py", "--group-config", str(lane_dir(group_set) / f"{lane}.yaml")]
     if mode == "smoke":
         return command + ["--smoke-test", "--auto-run-ids", "--set", "logging.use_wandb=false"]
     if mode == "bench":
@@ -72,10 +82,12 @@ def prepare_data(datasets):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Run D028 lanes concurrently, one GPU per lane.")
+    parser = argparse.ArgumentParser(description="Run lanes concurrently, one GPU per lane.")
     target = parser.add_mutually_exclusive_group(required=True)
     target.add_argument("--account", help="A, B, C or D")
     target.add_argument("--lanes", nargs="+", help="Explicit lane names, e.g. a0 b1")
+    parser.add_argument("--group-set", default=DEFAULT_GROUP_SET,
+                        help="Thư mục con của configs/groups chứa lane, ví dụ d028 hoặc d029")
     parser.add_argument("--mode", choices=["smoke", "bench", "full"], required=True)
     parser.add_argument("--budget-hours", type=float, default=DEFAULT_BUDGET_HOURS,
                         help="Full: run đang chạy dừng có kiểm soát sau chừng này giờ kể từ lúc gọi script")
@@ -84,9 +96,10 @@ def main(argv=None):
     args = parser.parse_args(argv)
     started = time.time()
 
-    lanes = args.lanes or account_lanes(args.account)
+    group_set = args.group_set
+    lanes = args.lanes or account_lanes(args.account, group_set)
     for lane in lanes:
-        if not (LANE_DIR / f"{lane}.yaml").is_file():
+        if not (lane_dir(group_set) / f"{lane}.yaml").is_file():
             raise ValueError(f"Unknown lane {lane!r}")
     runs_dir = Path(os.environ.get("RUNS_DIR", ROOT / "runs"))
     if args.mode != "full":
@@ -95,11 +108,11 @@ def main(argv=None):
     if gpus is None:
         import torch
         gpus = torch.cuda.device_count()
-    datasets = lane_datasets(lanes)
-    print(f"Lanes {lanes}; datasets {datasets}; RUNS_DIR={runs_dir}; GPUs={gpus}")
+    datasets = lane_datasets(lanes, group_set)
+    print(f"Group set {group_set}; lanes {lanes}; datasets {datasets}; RUNS_DIR={runs_dir}; GPUs={gpus}")
     if args.dry_run:
         for lane in lanes:
-            print(lane, " ".join(lane_command(lane, args.mode)))
+            print(lane, " ".join(lane_command(lane, args.mode, group_set)))
         return 0
     prepare_data(datasets)
     runs_dir.mkdir(parents=True, exist_ok=True)
@@ -116,11 +129,11 @@ def main(argv=None):
         if gpus:
             env["CUDA_VISIBLE_DEVICES"] = str(slot)
         for lane in queue:
-            log = runs_dir / f"lane_{lane}.log"
+            log = runs_dir / f"lane_{group_set}_{lane}.log"
             print(f"GPU slot {slot}: start {lane}; log {log}", flush=True)
             with log.open("a", encoding="utf-8") as stream:
                 # Lane lỗi không chặn lane sau trên cùng GPU.
-                statuses[lane] = subprocess.run(lane_command(lane, args.mode), cwd=ROOT, env=env,
+                statuses[lane] = subprocess.run(lane_command(lane, args.mode, group_set), cwd=ROOT, env=env,
                                                 stdout=stream, stderr=subprocess.STDOUT).returncode
             print(f"GPU slot {slot}: {lane} exited {statuses[lane]}", flush=True)
 
@@ -134,7 +147,7 @@ def main(argv=None):
     for lane in lanes:
         print(f"lane {lane}: {'ok' if lane not in failed else f'FAILED ({failed[lane]})'}")
     if failed:
-        print("Xem lane_<lane>.log và console.log của từng run; run thành công vẫn giữ artifact.")
+        print("Xem lane_<group-set>_<lane>.log và console.log của từng run; run thành công vẫn giữ artifact.")
         return 1
     return 0
 

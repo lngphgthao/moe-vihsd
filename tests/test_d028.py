@@ -234,6 +234,34 @@ class TestLanes(unittest.TestCase):
         self.assertIn("--no-evaluate-test", bench)
         self.assertIn(f"training.smoke.max_train_samples={run_lanes.BENCH_TRAIN_SAMPLES}", bench)
 
+    def test_d029_sweep_lanes_change_only_learning_rates(self):
+        sweep = sorted((ROOT / "configs/groups/d029").glob("*.yaml"))
+        self.assertEqual([path.stem for path in sweep], ["a0", "a1", "b0", "b1"])
+        self.assertEqual(run_lanes.account_lanes("a", "d029"), ["a0", "a1"])
+        self.assertIn(str(ROOT / "configs/groups/d029/b1.yaml"), run_lanes.lane_command("b1", "full", "d029"))
+        with self.assertRaises(ValueError):
+            run_lanes.lane_dir("missing")
+        d028_ids = {entry["run_id"] for lane in LANES for entry in load_config(lane)["runs"]}
+        lr_keys = {"head_learning_rate", "router_learning_rate", "learning_rate", "epochs", "initial_checkpoint"}
+        run_ids = []
+        for lane in sweep:
+            group = load_config(lane)
+            self.assertTrue(group["evaluate_test"])
+            for entry in group["runs"]:
+                run_ids.append(entry["run_id"])
+                path = (lane.parent / entry["config"]).resolve()
+                config = load_config(path)
+                base = load_config((path.parent / yaml.safe_load(path.read_text(encoding="utf-8"))["base_config"]).resolve())
+                # Sweep giữ nguyên dữ liệu, backbone, kiến trúc head; chỉ LR (và recipe stage 2) đổi.
+                self.assertEqual(config["dataset"], base["dataset"])
+                self.assertEqual(config["model"]["head"], base["model"]["head"])
+                changed = {key for key in config["training"] if config["training"][key] != base["training"].get(key)}
+                self.assertTrue(changed <= lr_keys, changed)
+                if entry.get("init_from"):
+                    self.assertFalse(config["model"]["freeze_backbone"])
+        self.assertEqual(len(run_ids), len(set(run_ids)))
+        self.assertFalse(set(run_ids) & d028_ids)
+
     def test_estimate_scales_bench_speed_to_full_budget(self):
         from scripts import estimate_lanes
         config = load_config(ROOT / "configs/experiments/mnli/exp-041.yaml")

@@ -15,7 +15,8 @@
 - Group: `name`/`init_from` nạp best checkpoint của entry trước sau khi kiểm tra manifest
   (status, experiment_id); `evaluate_test` chạy `evaluate_run` sau full run và ghi test vào
   tracker; `--continue-on-error` bỏ qua entry phụ thuộc khi stage trước lỗi.
-- `scripts/run_lanes.py` chạy các lane của một tài khoản song song (mỗi GPU một lane),
+- `scripts/run_lanes.py` chạy các lane của một tài khoản song song (mỗi GPU một lane; lane lấy từ
+  `configs/groups/<group-set>/`, mặc định `d028`, sweep D029 là `d029`),
   `scripts/prepare_english_data.py` tạo/kiểm tra dữ liệu, `scripts/collect_runs.py` gộp output
   nhiều tài khoản, `aggregate_results.py` thêm dataset/regime/gap và `summary.tex`.
 

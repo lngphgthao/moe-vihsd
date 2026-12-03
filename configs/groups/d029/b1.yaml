@@ -1,0 +1,23 @@
+# D029 lane b1 (sweep SST-2): GPU 1. Dải run ID run-210..run-219.
+# Mỗi stage 2 nhận best checkpoint của stage 1 đứng ngay trước (init_from).
+evaluate_test: true
+runs:
+  - run_id: run-210
+    name: sst2_frozen_lr3e-4
+    config: ../../experiments/sst2/exp-060.yaml
+    seed: 42
+  - run_id: run-211
+    init_from: sst2_frozen_lr3e-4
+    config: ../../experiments/sst2/exp-061.yaml
+    seed: 42
+  - run_id: run-212
+    name: sst2_frozen_lr1e-3
+    config: ../../experiments/sst2/exp-062.yaml
+    seed: 42
+  - run_id: run-213
+    init_from: sst2_frozen_lr1e-3
+    config: ../../experiments/sst2/exp-063.yaml
+    seed: 42
+  - run_id: run-214
+    config: ../../experiments/sst2/exp-064.yaml
+    seed: 42

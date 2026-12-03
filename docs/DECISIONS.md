@@ -1,5 +1,26 @@
 # Quyết định hiện hành
 
+## D029 — 2026-12-03: sweep LR head theo dataset, đối xứng giữa hai head
+
+Người dùng duyệt ngày 2026-12-03. Config MoE head của D028 (LR head 1e-4, router 3e-5,
+epoch frozen) lấy từ anchor ViHSD exp-035, không tune trên MNLI/SST-2/ANLI; recipe
+full FT (LR encoder 2e-5, batch 32, 3 epoch, warmup 6%) là recipe chuẩn RoBERTa/GLUE.
+Kết quả D028 seed 42 cho thấy hai điểm cần kiểm tra: MNLI frozen có train accuracy 0.569
+xấp xỉ validation và vẫn tăng khi LR về 0, nên chưa tách được giới hạn do feature hay do
+LR; và hai head đang khác LR head (head gốc 2e-5, MoE 1e-4).
+
+Sweep nhỏ trên MNLI và SST-2, chọn bằng validation macro F1, budget đối xứng:
+- MoE frozen: LR head {1e-4 (D028), 3e-4, 1e-3}, router = 0.3 × head
+  (MNLI exp-043/056/057; SST-2 exp-048/060/062).
+- SST-2 hai giai đoạn: stage 2 giữ recipe exp-049, khởi tạo từ stage 1 tương ứng (exp-061, exp-063).
+- Full FT: LR head {bằng encoder 2e-5, 1e-4} cho cả hai head
+  (MNLI head gốc exp-041/058, MoE exp-059/042; SST-2 head gốc exp-047/064).
+- Không đổi dữ liệu, backbone, kiến trúc head, pooling, dropout, số epoch, seed 42.
+- Lane `configs/groups/d029/{a0,a1,b0,b1}.yaml`, run-180..214; `run_lanes.py --group-set d029`.
+- Run D028 giữ nguyên làm điểm "config ViHSD áp nguyên". Seed bổ sung chạy cho config
+  được chọn sau sweep. Kết quả sweep quyết định LR cho ANLI trước khi chạy; nếu ANLI đã
+  chạy theo D028 thì ghi rõ config nào được dùng. Test vẫn chỉ báo cáo kèm gap, không dùng chọn.
+
 ## D028 — 2026-12-03: so sánh head gốc và MoE head theo use case (hướng của GVHD)
 
 Theo hướng giảng viên hướng dẫn, người dùng xác nhận ngày 2026-12-03: đóng góp là so

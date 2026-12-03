@@ -1,0 +1,6 @@
+# D029 lane a0 (sweep LR head): GPU 0 của tài khoản chạy group set d029. Dải run ID run-180..run-189.
+evaluate_test: true
+runs:
+  - run_id: run-180
+    config: ../../experiments/mnli/exp-058.yaml
+    seed: 42

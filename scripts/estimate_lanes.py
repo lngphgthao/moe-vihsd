@@ -1,7 +1,7 @@
 """Ước lượng giờ chạy full của từng lane D028 từ output ``run_lanes.py --mode bench``.
 
 Usage:
-    python scripts/estimate_lanes.py --runs-dir /kaggle/working/runs_bench
+    python scripts/estimate_lanes.py --runs-dir /kaggle/working/runs_bench [--group-set d029]
 
 Mỗi run bench train một epoch trên vài nghìn mẫu với batch/precision/padding của full,
 nên ``examples_per_second`` trong metrics.jsonl gần với tốc độ thật (gồm cả warm-up CUDA,
@@ -20,13 +20,13 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from src.utils import load_config
 
-LANE_DIR = ROOT / "configs/groups/d028"
+GROUP_ROOT = ROOT / "configs/groups"
 EVAL_SPEEDUP = 2.0
 
 
-def experiment_lanes():
+def experiment_lanes(group_set="d028"):
     mapping = {}
-    for path in sorted(LANE_DIR.glob("*.yaml")):
+    for path in sorted((GROUP_ROOT / group_set).glob("*.yaml")):
         for entry in load_config(path)["runs"]:
             config = load_config((path.parent / entry["config"]).resolve())
             mapping[config["experiment_id"]] = (path.stem, config)
@@ -50,8 +50,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Estimate full-lane hours from bench runs.")
     parser.add_argument("--runs-dir", required=True)
     parser.add_argument("--budget-hours", type=float, default=11.5)
+    parser.add_argument("--group-set", default="d028")
     args = parser.parse_args(argv)
-    lanes = experiment_lanes()
+    lanes = experiment_lanes(args.group_set)
     totals, rows = {}, []
     for manifest_path in sorted(Path(args.runs_dir).glob("run-*/manifest.json")):
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
