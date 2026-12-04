@@ -1,0 +1,8 @@
+# D031 P1.3: ViANLI, MoE stage 2 từ exp-085 với LR thấp hơn (1e-5 cho encoder/head/router),
+# vì stage 2 D028 (exp-052) đạt best ở epoch 1/7.
+base_config: exp-086.yaml
+experiment_id: exp-087
+training:
+  learning_rate: 1.0e-05
+  head_learning_rate: 1.0e-05
+  router_learning_rate: 1.0e-05

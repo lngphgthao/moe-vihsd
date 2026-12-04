@@ -1,0 +1,11 @@
+# D031 P1.1: ViANLI, head gốc frozen (đối chứng của MoE frozen); recipe D028 của exp-050.
+base_config: exp-050.yaml
+experiment_id: exp-079
+model:
+  freeze_backbone: true
+training:
+  epochs: 50
+  head_learning_rate: 1.0e-04
+  router_learning_rate: null
+routing:
+  balance_loss_coef: 0.0

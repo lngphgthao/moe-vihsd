@@ -74,6 +74,28 @@ Lịch dự kiến: 3–4/12 smoke GPU; 5–6/12 full seed 42 trên 4 tài kho�
 cho SST-2/ViANLI/ViHSD và chạy lại run lỗi; dừng GPU 11/12; 12–16/12 viết báo cáo, làm slide.
 Mọi số là validation để phát triển; test chỉ báo cáo kèm gap theo D028.
 
+## D031 — bổ sung ô đối chứng P1 (sau D030)
+
+| Nhóm | Dataset | Cấu hình | Experiment | Run | Lane |
+|---|---|---|---|---|---|
+| P1.1 head gốc frozen | ViHSD | LR head 1e-4; 1e-3 | exp-076, exp-077 | run-260, 261 | d031/a0 |
+| P1.1 head gốc frozen | ViANLI | LR head 1e-4; 1e-3 | exp-079, exp-080 | run-270, 271 | d031/a1 |
+| P1.1 MoE frozen coef 0.1 | ViHSD | LR 1e-3 / 3e-4 (đối xứng với exp-072) | exp-078 | run-272 | d031/a1 |
+| P1.1 control C1 frozen (E=1, mean) | ViHSD | LR head 1e-4; 1e-3 | exp-090, exp-091 | run-262, 263 | d031/a0 |
+| P1.1 control C1 frozen (E=1, mean) | ViANLI | LR head 1e-4; 1e-3 | exp-092, exp-093 | run-273, 274 | d031/a1 |
+| P1.2 MoE full FT coef 0.1 | ViHSD | LR head/router 2e-5 chung; 1e-4 / 3e-5 | exp-081, exp-082 | run-280, 281 | d031/b0 |
+| P1.2 MoE full FT coef 0.1 | ViANLI | LR head/router 2e-5 chung; 1e-4 / 3e-5 | exp-083, exp-084 | run-290, 291 | d031/b1 |
+| P1.3 two-stage coef 0.1 | ViANLI | stage 1 LR 1e-4 → stage 2 recipe exp-052; LR 1e-5 | exp-085 → exp-086, exp-087 | run-300 → 301, 302 | d031/c0 |
+| P1.3 two-stage coef 0.1 | ViANLI | stage 1 LR 1e-3 → stage 2 recipe exp-052 | exp-088 → exp-089 | run-310 → 311 | d031/c1 |
+
+Chạy `GROUP_SET="d031"` trên ba tài khoản (A: a0+a1 khoảng 2 giờ; B: b0+b1 khoảng 35 phút;
+C: c0+c1 khoảng 25 phút). Kiểm tra run-260..311 chưa có trên W&B trước khi chạy; retry dùng ID
+còn trống trong dải lane. Test chạy sau mỗi run chỉ để báo cáo. Sau khi collect: so mỗi ô với đối chứng —
+head gốc frozen → C1 frozen (pooling + MLP) → MoE frozen (routing) (ViHSD run-174/250/252/272;
+ViANLI run-171/300/310), MoE full FT vs
+head gốc full FT (run-173, run-170), ViANLI two-stage coef 0.1 vs run-172. Kiến trúc có cấu hình
+tốt nhất theo validation đi tiếp vào seed 43, 44 trên một commit sạch.
+
 ## Follow-up exp-040 — 2026-12-02
 
 Kế thừa exp-039 và giảm riêng encoder LR 1e-5→3e-6; giữ head/router LR=3e-5,

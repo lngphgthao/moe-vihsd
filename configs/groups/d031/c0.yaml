@@ -1,0 +1,17 @@
+# D031 P1.3 lane c0 (tài khoản C, GPU 0): ViANLI two-stage coef 0.1. Stage 1 LR head 1e-4 / router 3e-5,
+# hai stage 2 (recipe exp-052 và LR 1e-5) cùng khởi tạo từ best checkpoint stage 1 (init_from).
+# Dải run ID run-300..run-309. Khoảng 25 phút.
+evaluate_test: true
+runs:
+  - run_id: run-300
+    name: vianli_s1_head1e-4
+    config: ../../experiments/vianli/exp-085.yaml
+    seed: 42
+  - run_id: run-301
+    init_from: vianli_s1_head1e-4
+    config: ../../experiments/vianli/exp-086.yaml
+    seed: 42
+  - run_id: run-302
+    init_from: vianli_s1_head1e-4
+    config: ../../experiments/vianli/exp-087.yaml
+    seed: 42

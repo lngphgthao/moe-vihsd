@@ -1,0 +1,5 @@
+# D031 P1.3: ViANLI, MoE stage 1 (frozen) coef 0.1; khác exp-051 chỉ ở routing.balance_loss_coef (như ViHSD exp-072).
+base_config: exp-051.yaml
+experiment_id: exp-085
+routing:
+  balance_loss_coef: 0.1

@@ -1,0 +1,20 @@
+# D031 P1.1 lane a1 (tài khoản A, GPU 1): ViANLI frozen — head gốc và control C1 (E=1, mean pooling),
+# LR head {1e-4, 1e-3}; thêm MoE frozen coef 0.1 LR 1e-3 trên ViHSD để các head frozen có cùng tập LR.
+# Dải run ID run-270..run-279. Khoảng 1.5 giờ. Test chạy sau mỗi run chỉ để báo cáo.
+evaluate_test: true
+runs:
+  - run_id: run-270
+    config: ../../experiments/vianli/exp-079.yaml
+    seed: 42
+  - run_id: run-271
+    config: ../../experiments/vianli/exp-080.yaml
+    seed: 42
+  - run_id: run-272
+    config: ../../experiments/vihsd/exp-078.yaml
+    seed: 42
+  - run_id: run-273
+    config: ../../experiments/vianli/exp-092.yaml
+    seed: 42
+  - run_id: run-274
+    config: ../../experiments/vianli/exp-093.yaml
+    seed: 42

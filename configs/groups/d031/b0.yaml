@@ -1,0 +1,10 @@
+# D031 P1.2 lane b0 (tài khoản B, GPU 0): MoE full FT một giai đoạn trên ViHSD, coef 0.1,
+# LR head/router {2e-5 chung, 1e-4/3e-5}. Dải run ID run-280..run-289. Khoảng 35 phút.
+evaluate_test: true
+runs:
+  - run_id: run-280
+    config: ../../experiments/vihsd/exp-081.yaml
+    seed: 42
+  - run_id: run-281
+    config: ../../experiments/vihsd/exp-082.yaml
+    seed: 42

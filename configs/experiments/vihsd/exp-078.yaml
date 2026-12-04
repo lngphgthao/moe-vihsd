@@ -1,0 +1,7 @@
+# D031 P1.1: ViHSD, MoE frozen coef 0.1 với LR head 1e-3 / router 3e-4; khác exp-072 chỉ ở LR,
+# để MoE frozen và head gốc frozen có cùng tập LR {1e-4, 1e-3}.
+base_config: exp-072.yaml
+experiment_id: exp-078
+training:
+  head_learning_rate: 1.0e-03
+  router_learning_rate: 3.0e-04

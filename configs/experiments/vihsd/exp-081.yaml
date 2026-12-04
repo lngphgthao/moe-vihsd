@@ -1,0 +1,14 @@
+# D031 P1.2: ViHSD, MoE full FT một giai đoạn (chưa có ở D028 cho dữ liệu nhỏ).
+# Kiến trúc head giữ như exp-054; recipe full FT như exp-053 (7 epoch, LR 2e-5, batch 32, fp16, warmup 6%).
+# LR chung 2e-5 cho encoder/head/router, đối xứng với head gốc exp-053 (như MNLI exp-059); coef 0.1 theo D030.
+base_config: exp-054.yaml
+experiment_id: exp-081
+model:
+  freeze_backbone: false
+routing:
+  balance_loss_coef: 0.1
+training:
+  epochs: 7
+  learning_rate: 2.0e-05
+  head_learning_rate: null
+  router_learning_rate: null

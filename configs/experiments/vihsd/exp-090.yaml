@@ -1,0 +1,15 @@
+# D031 P1.1: ViHSD, control một expert (C1) frozen: E=1, top-1, H=512, masked mean, coef 0.
+# Cùng pooling/expert/classifier với MoE exp-054/072, khác head gốc ở pooling (mean thay <s>);
+# tách hiệu ứng pooling + MLP (head gốc -> C1) khỏi hiệu ứng routing nhiều expert (C1 -> MoE).
+base_config: exp-054.yaml
+experiment_id: exp-090
+model:
+  head:
+    num_experts: 1
+    router:
+      top_k: 1
+routing:
+  balance_loss_coef: 0.0
+training:
+  head_learning_rate: 1.0e-04
+  router_learning_rate: 3.0e-05

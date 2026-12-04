@@ -1,0 +1,5 @@
+# D031 P1.1: ViANLI, head gốc frozen; chỉ đổi LR head so với exp-079 (1e-4 -> 1e-3).
+base_config: exp-079.yaml
+experiment_id: exp-080
+training:
+  head_learning_rate: 1.0e-03

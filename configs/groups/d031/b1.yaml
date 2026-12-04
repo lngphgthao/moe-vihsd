@@ -1,0 +1,10 @@
+# D031 P1.2 lane b1 (tài khoản B, GPU 1): MoE full FT một giai đoạn trên ViANLI, coef 0.1,
+# LR head/router {2e-5 chung, 1e-4/3e-5}. Dải run ID run-290..run-299. Khoảng 15 phút.
+evaluate_test: true
+runs:
+  - run_id: run-290
+    config: ../../experiments/vianli/exp-083.yaml
+    seed: 42
+  - run_id: run-291
+    config: ../../experiments/vianli/exp-084.yaml
+    seed: 42

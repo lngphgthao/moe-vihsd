@@ -1,0 +1,6 @@
+# D031 P1.1: ViANLI, control C1 frozen; chỉ đổi LR head so với exp-092 (1e-4 -> 1e-3, router 3e-4).
+base_config: exp-092.yaml
+experiment_id: exp-093
+training:
+  head_learning_rate: 1.0e-03
+  router_learning_rate: 3.0e-04

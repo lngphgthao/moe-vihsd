@@ -1,0 +1,6 @@
+# D031 P1.3: ViANLI, MoE stage 1 coef 0.1 với LR head 1e-3 / router 3e-4 (tốt nhất cho frozen ở D029).
+base_config: exp-085.yaml
+experiment_id: exp-088
+training:
+  head_learning_rate: 1.0e-03
+  router_learning_rate: 3.0e-04

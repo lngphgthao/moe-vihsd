@@ -1,0 +1,5 @@
+# D031 P1.1: ViHSD, head gốc frozen; chỉ đổi LR head so với exp-076 (1e-4 -> 1e-3).
+base_config: exp-076.yaml
+experiment_id: exp-077
+training:
+  head_learning_rate: 1.0e-03

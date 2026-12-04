@@ -1,0 +1,11 @@
+# D031 P1.3: ViANLI, MoE stage 2 từ best checkpoint exp-085; recipe stage 2 giống exp-052, coef 0.1 kế thừa.
+# initial_checkpoint do group runner điền (init_from).
+base_config: exp-085.yaml
+experiment_id: exp-086
+model:
+  freeze_backbone: false
+training:
+  epochs: 7
+  learning_rate: 2.0e-05
+  head_learning_rate: 3.0e-05
+  router_learning_rate: 3.0e-05

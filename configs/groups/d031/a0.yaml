@@ -1,0 +1,17 @@
+# D031 P1.1 lane a0 (tài khoản A, GPU 0): ViHSD frozen — head gốc LR head {1e-4, 1e-3} và control một expert C1
+# (E=1, mean pooling) cùng hai LR. Dải run ID run-260..run-269. Khoảng 2 giờ. Test chạy sau mỗi run chỉ để báo cáo;
+# chọn cấu hình bằng validation macro F1.
+evaluate_test: true
+runs:
+  - run_id: run-260
+    config: ../../experiments/vihsd/exp-076.yaml
+    seed: 42
+  - run_id: run-261
+    config: ../../experiments/vihsd/exp-077.yaml
+    seed: 42
+  - run_id: run-262
+    config: ../../experiments/vihsd/exp-090.yaml
+    seed: 42
+  - run_id: run-263
+    config: ../../experiments/vihsd/exp-091.yaml
+    seed: 42

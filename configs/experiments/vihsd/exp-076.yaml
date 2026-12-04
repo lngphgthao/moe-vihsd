@@ -1,0 +1,12 @@
+# D031 P1.1: ViHSD, head gốc frozen (đối chứng của MoE frozen); recipe D028 của exp-053.
+# Chỉ head (dense–tanh–dropout–linear) được train; budget 50 epoch như MoE stage 1 exp-054/072.
+base_config: exp-053.yaml
+experiment_id: exp-076
+model:
+  freeze_backbone: true
+training:
+  epochs: 50
+  head_learning_rate: 1.0e-04
+  router_learning_rate: null
+routing:
+  balance_loss_coef: 0.0

@@ -1,5 +1,33 @@
 # Quyết định hiện hành
 
+## D031 — 2026-12-04: bổ sung ô đối chứng để so sánh kiến trúc công bằng (P1)
+
+Người dùng duyệt ngày 2026-12-04 sau khi tổng hợp D028–D030 (seed 42) cho GVHD. Ma trận
+hiện có lẫn ba yếu tố với kiến trúc head: (1) chế độ train — dense chỉ có full FT, MoE có
+frozen/two-stage; (2) dữ liệu nhỏ chưa có MoE full FT một giai đoạn; (3) ViANLI MoE mới có
+một cấu hình (coef 0, stage 2 best ở epoch 1/7). P1 bổ sung ba nhóm, mỗi nhóm một tài khoản Kaggle:
+
+1. Head gốc frozen (thực hiện D016 trên recipe D028): ViHSD exp-076/077, ViANLI exp-079/080,
+   LR head {1e-4, 1e-3}, 50 epoch. Thêm exp-078 (ViHSD MoE frozen coef 0.1, LR 1e-3 / 3e-4) để hai
+   head frozen trên ViHSD có cùng tập LR; ViANLI MoE frozen {1e-4, 1e-3} đến từ stage 1 ở nhóm 3.
+   Thêm control một expert C1 (E=1, top-1, H=512, masked mean, coef 0) frozen cùng hai LR:
+   ViHSD exp-090/091, ViANLI exp-092/093. Head gốc lấy biểu diễn <s> còn MoE dùng masked mean;
+   screening cũ (exp-021 CLS 0.5652 → exp-034 mean 0.5871, ViHSD frozen, seed 42) cho thấy pooling
+   có thể đổi khoảng 2 điểm khi encoder frozen, ngang chênh lệch giữa các head. C1 tách hai hiệu ứng:
+   head gốc → C1 là pooling + MLP, C1 → MoE là routing nhiều expert.
+2. MoE full FT một giai đoạn, coef 0.1: ViHSD exp-081/082, ViANLI exp-083/084; LR head/router
+   {2e-5 chung với encoder, 1e-4 / 3e-5} như MNLI exp-059/042; recipe full FT như exp-050/053.
+3. ViANLI two-stage coef 0.1: stage 1 exp-085 (LR 1e-4 / 3e-5) → stage 2 exp-086 (recipe exp-052)
+   và exp-087 (LR 1e-5 chung); stage 1 exp-088 (LR 1e-3 / 3e-4) → stage 2 exp-089.
+
+Giữ PhoBERT-base, dữ liệu, kiến trúc head (E=4, top-2, H=512, masked mean), seed 42. Chọn bằng
+validation macro F1. Theo yêu cầu người dùng (tiết kiệm thời gian), test vẫn chạy sau mỗi run như
+D028–D030 nhưng chỉ để báo cáo kèm gap, không dùng chọn cấu hình hay finalist. Full FT không thêm
+control pooling vì encoder được cập nhật; xét ở P2 bằng C1 full FT. Lane
+`configs/groups/d031/{a0,a1,b0,b1,c0,c1}.yaml`, run-260..311.
+P2 (Dense-2stage, head FFN cùng dung lượng, sweep LR head gốc) và đề xuất early stopping
+(ghi ở PLAN dưới D030) chưa thuộc D031.
+
 ## D030 — 2026-12-04: frozen kéo dài epoch và ablation balance loss
 
 Người dùng duyệt ngày 2026-12-04 sau khi phân tích D029 (seed 42). Hai câu hỏi:

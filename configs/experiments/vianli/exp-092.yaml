@@ -1,0 +1,14 @@
+# D031 P1.1: ViANLI, control một expert (C1) frozen: E=1, top-1, H=512, masked mean, coef 0.
+# Cùng pooling/expert/classifier với MoE exp-051/085; xem exp-090.
+base_config: exp-051.yaml
+experiment_id: exp-092
+model:
+  head:
+    num_experts: 1
+    router:
+      top_k: 1
+routing:
+  balance_loss_coef: 0.0
+training:
+  head_learning_rate: 1.0e-04
+  router_learning_rate: 3.0e-05
