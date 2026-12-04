@@ -1,0 +1,14 @@
+# D032: SST-2, MoE full FT một giai đoạn (ô còn trống trong bảng độ phủ).
+# Kiến trúc head như exp-048; recipe full FT như exp-047 (3 epoch, LR 2e-5);
+# LR head/router 1e-4 / 3e-5 và coef 0.1 như ViHSD exp-082 / ANLI exp-095.
+base_config: exp-048.yaml
+experiment_id: exp-096
+model:
+  freeze_backbone: false
+routing:
+  balance_loss_coef: 0.1
+training:
+  epochs: 3
+  learning_rate: 2.0e-05
+  head_learning_rate: 1.0e-04
+  router_learning_rate: 3.0e-05

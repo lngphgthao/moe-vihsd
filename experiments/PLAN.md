@@ -96,6 +96,18 @@ ViANLI run-171/300/310), MoE full FT vs
 head gốc full FT (run-173, run-170), ViANLI two-stage coef 0.1 vs run-172. Kiến trúc có cấu hình
 tốt nhất theo validation đi tiếp vào seed 43, 44 trên một commit sạch.
 
+## D032 — MoE full FT có balance loss trên tập tiếng Anh (sau D031)
+
+| Dataset | Cấu hình | Thay đổi | Experiment | Run | Lane |
+|---|---|---|---|---|---|
+| MNLI | MoE full FT | exp-059 (run-190), coef 0 → 0.1 | exp-094 | run-320 | d032/a0 |
+| ANLI | MoE full FT | exp-045 (run-150), coef 0 → 0.1 | exp-095 | run-330 | d032/a1 |
+| SST-2 | MoE full FT một giai đoạn | head exp-048, recipe exp-047, LR head/router 1e-4 / 3e-5, coef 0.1 | exp-096 | run-331 | d032/a1 |
+
+Chạy `GROUP_SET="d032"`, `ACCOUNT="A"` (a0 khoảng 2 giờ, a1 khoảng 1.5 giờ). Kiểm tra run-320..331
+chưa có trên W&B. So với run-190/150 (coef 0) và Dense run-100/140/130; báo cáo thêm tải expert và
+routing theo lớp để xác nhận router không còn dồn về 2 expert.
+
 ## Follow-up exp-040 — 2026-12-02
 
 Kế thừa exp-039 và giảm riêng encoder LR 1e-5→3e-6; giữ head/router LR=3e-5,

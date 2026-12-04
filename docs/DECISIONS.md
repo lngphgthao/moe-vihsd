@@ -1,5 +1,16 @@
 # Quyết định hiện hành
 
+## D032 — 2026-12-05: MoE full FT có balance loss trên tập tiếng Anh
+
+Người dùng duyệt ngày 2026-12-05 sau khi tổng hợp D028–D031. Mọi run MoE tiếng Anh có coef 0 nên
+router dồn về 2 expert (D030), làm claim "MoE ngang dense" trên tiếng Anh yếu hơn tiếng Việt; SST-2
+chưa có MoE full FT một giai đoạn. Bổ sung 3 run, mỗi run chỉ đổi một yếu tố so với cấu hình tốt
+nhất hiện có: MNLI exp-094 = exp-059 + coef 0.1; ANLI exp-095 = exp-045 + coef 0.1; SST-2 exp-096 =
+head exp-048, recipe full FT exp-047 (3 epoch, LR 2e-5), LR head/router 1e-4 / 3e-5, coef 0.1.
+Không chạy balance loss cho frozen/two-stage MNLI/ANLI và không quét LR thêm. Seed 42; chọn bằng
+validation, test chỉ báo cáo. Lane `configs/groups/d032/{a0,a1}.yaml`, run-320, 330, 331, một tài
+khoản. Đề xuất early stopping (PLAN dưới D030) vẫn chưa duyệt, sẽ nhận mã sau nếu được duyệt.
+
 ## D031 — 2026-12-04: bổ sung ô đối chứng để so sánh kiến trúc công bằng (P1)
 
 Người dùng duyệt ngày 2026-12-04 sau khi tổng hợp D028–D030 (seed 42) cho GVHD. Ma trận

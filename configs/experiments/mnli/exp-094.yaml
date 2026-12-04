@@ -1,0 +1,6 @@
+# D032: MNLI, MoE full FT; khác exp-059 (run-190, tốt nhất theo val) chỉ ở balance_loss_coef 0 -> 0.1,
+# để MoE trên tiếng Anh không bị router dồn về 2 expert (D030).
+base_config: exp-059.yaml
+experiment_id: exp-094
+routing:
+  balance_loss_coef: 0.1

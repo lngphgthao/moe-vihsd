@@ -1,0 +1,7 @@
+# D032 lane a0 (tài khoản A, GPU 0): MNLI MoE full FT coef 0.1 (exp-094).
+# Dải run ID run-320..run-329. Khoảng 2 giờ. Test chạy sau mỗi run chỉ để báo cáo; chọn bằng validation.
+evaluate_test: true
+runs:
+  - run_id: run-320
+    config: ../../experiments/mnli/exp-094.yaml
+    seed: 42

@@ -1,0 +1,10 @@
+# D032 lane a1 (tài khoản A, GPU 1): ANLI MoE full FT coef 0.1 (exp-095), rồi SST-2 MoE full FT
+# một giai đoạn coef 0.1 (exp-096). Dải run ID run-330..run-339. Khoảng 1.5 giờ.
+evaluate_test: true
+runs:
+  - run_id: run-330
+    config: ../../experiments/anli/exp-095.yaml
+    seed: 42
+  - run_id: run-331
+    config: ../../experiments/sst2/exp-096.yaml
+    seed: 42

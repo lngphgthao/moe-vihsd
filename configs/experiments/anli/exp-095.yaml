@@ -1,0 +1,5 @@
+# D032: ANLI, MoE full FT; khác exp-045 (run-150) chỉ ở balance_loss_coef 0 -> 0.1.
+base_config: exp-045.yaml
+experiment_id: exp-095
+routing:
+  balance_loss_coef: 0.1
