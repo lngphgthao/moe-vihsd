@@ -54,12 +54,12 @@ Tôn trọng working tree. Chỉ tạo module/thư mục khi có trách nhiệm 
 
 Mỗi run lưu dưới `runs/<run_id>/`: manifest, resolved config, metrics JSONL, summary,
 console log, labels, HF config, checkpoint, evaluation và diagnostics. `RUNS_DIR` có thể
-đặt ra Drive hoặc output Kaggle. Source snapshot của working tree bẩn chỉ gồm source đã
-kiểm tra, không có `.env`, dữ liệu hay output runtime.
+đặt ra Drive hoặc output Kaggle. Run không chép source; code được truy vết qua `git_commit`
+trong manifest.
 
 W&B là kênh theo dõi chính, đồng thời phải giữ artifact local. Tách `status`,
 `verification`, `wandb_sync`; mất kết nối W&B không làm mất run local. Lỗi thực thi
-phải giữ log và trạng thái failed. Lọc credentials khỏi config, log và snapshot.
+phải giữ log và trạng thái failed. Lọc credentials khỏi config và log.
 
 Tracker CSV bật mặc định theo yêu cầu mới, liên kết run_id với W&B và local artifact.
 Có thể chủ động tắt bằng logging.use_tracker=false; khi đó phải chỉ định run ID và

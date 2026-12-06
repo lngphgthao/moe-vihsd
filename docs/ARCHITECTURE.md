@@ -144,7 +144,7 @@ src/
   evaluation/metrics.py         Accuracy/F1/report/confusion matrix
   analysis/aggregate.py         Bảng run và mean/sample SD theo config
   utils/config.py               YAML inheritance, override, seed
-  utils/artifacts.py            Manifest, JSONL, snapshot source, tracker lock
+  utils/artifacts.py            Manifest, JSONL, tracker lock
 configs/                        base, experiments, groups, diagnostics
 scripts/                        Runner, preprocessing, labels, aggregate, W&B export
 notebooks/                      Colab/Kaggle setup và CLI
@@ -228,17 +228,16 @@ runs/run-NNN/
   metrics.jsonl
   summary.json
   console.log
-  source/                       nếu working tree bẩn
   checkpoints/best.safetensors
   evaluation/                   test/predictions/confusion matrix sau khi khóa
   diagnostics/validation.json   khi bật diagnostics
 ```
 
-Manifest lưu config nguồn, CLI override, seed/profile, commit/dirty state, source snapshot,
+Manifest lưu config nguồn, CLI override, seed/profile, commit/dirty state,
 package/platform/hardware, model revision biết được, dataset/tokenizer fingerprints,
 parameter count, optimizer groups, artifact URI và W&B linkage. Giá trị chưa biết là null.
-Snapshot chỉ chứa source Python và requirements; resolved config là bản config phục hồi.
-Secrets từ environment không được ghi vào config/log/source snapshot.
+Không chép source vào run; code được truy vết bằng git commit, resolved config là bản config phục hồi.
+Secrets từ environment không được ghi vào config/log.
 
 Validation theo epoch hoặc optimizer step toàn cục; mỗi lần validation ghi train/validation
 metric JSONL và cập nhật checkpoint khi macro F1 tăng. Sau training nạp lại best checkpoint.

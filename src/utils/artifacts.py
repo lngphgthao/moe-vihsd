@@ -187,15 +187,6 @@ class RunArtifacts:
                              python=platform.python_version(), platform=platform.platform(), libraries=packages,
                              artifact_uri=self.path.resolve().as_uri(), wandb_url=None,
                              wandb_sync="pending" if config.get("logging", {}).get("use_wandb") else "disabled")
-        # Snapshot only reviewed source, never .env, raw data or local outputs.
-        if dirty:
-            snapshot = self.path / "source"
-            sources = [ROOT / "train.py", ROOT / "evaluate.py", ROOT / "requirements.txt"]
-            sources += list((ROOT / "src").rglob("*.py")) + list((ROOT / "scripts").glob("*.py"))
-            for source in sources:
-                target = snapshot / source.relative_to(ROOT)
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_text(sanitized(source.read_text(encoding="utf-8")), encoding="utf-8")
         self.save_manifest()
 
     def save_manifest(self):
