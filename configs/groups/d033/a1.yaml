@@ -1,0 +1,20 @@
+# D033 lane a1 (tài khoản A, GPU 1): cùng lưới cho MoE full FT (head/router 1e-4 / 3e-5, coef 0.1).
+# ViHSD LR encoder {1e-5, 3e-5} và 10 epoch; ViANLI LR encoder {1e-5, 3e-5}. Mức gốc đã có (run-281, run-291).
+# Dải run-350..run-359. Khoảng 1 giờ.
+evaluate_test: true
+runs:
+  - run_id: run-350
+    config: ../../experiments/vihsd/exp-100.yaml
+    seed: 42
+  - run_id: run-351
+    config: ../../experiments/vihsd/exp-101.yaml
+    seed: 42
+  - run_id: run-352
+    config: ../../experiments/vihsd/exp-102.yaml
+    seed: 42
+  - run_id: run-353
+    config: ../../experiments/vianli/exp-105.yaml
+    seed: 42
+  - run_id: run-354
+    config: ../../experiments/vianli/exp-106.yaml
+    seed: 42

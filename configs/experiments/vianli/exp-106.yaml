@@ -1,0 +1,5 @@
+# D033: ViANLI MoE full FT; khác exp-084 chỉ ở LR encoder 2e-5 -> 3e-5.
+base_config: exp-084.yaml
+experiment_id: exp-106
+training:
+  learning_rate: 3.0e-05

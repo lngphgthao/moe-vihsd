@@ -1,0 +1,5 @@
+# D033: ViANLI head gốc full FT; khác exp-050 (run-170) chỉ ở LR 2e-5 -> 1e-5.
+base_config: exp-050.yaml
+experiment_id: exp-103
+training:
+  learning_rate: 1.0e-05

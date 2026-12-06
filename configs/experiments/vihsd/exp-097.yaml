@@ -1,0 +1,5 @@
+# D033: ViHSD head gốc full FT; khác exp-053 (run-173) chỉ ở LR 2e-5 -> 1e-5.
+base_config: exp-053.yaml
+experiment_id: exp-097
+training:
+  learning_rate: 1.0e-05

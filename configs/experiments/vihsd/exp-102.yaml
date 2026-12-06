@@ -1,0 +1,5 @@
+# D033: ViHSD MoE full FT; khác exp-082 chỉ ở epochs 7 -> 10 (run-281 đạt best ở epoch 6/7).
+base_config: exp-082.yaml
+experiment_id: exp-102
+training:
+  epochs: 10

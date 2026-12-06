@@ -1,0 +1,5 @@
+# D033: ViHSD MoE full FT; khác exp-082 (run-281) chỉ ở LR encoder 2e-5 -> 1e-5 (head/router giữ 1e-4 / 3e-5).
+base_config: exp-082.yaml
+experiment_id: exp-100
+training:
+  learning_rate: 1.0e-05

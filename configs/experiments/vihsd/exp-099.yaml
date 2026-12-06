@@ -1,0 +1,5 @@
+# D033: ViHSD head gốc full FT; khác exp-053 chỉ ở epochs 7 -> 10 (run-173 đạt best ở epoch 7/7).
+base_config: exp-053.yaml
+experiment_id: exp-099
+training:
+  epochs: 10

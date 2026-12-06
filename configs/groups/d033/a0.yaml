@@ -1,0 +1,20 @@
+# D033 lane a0 (tài khoản A, GPU 0): quét cấu hình head gốc full FT. ViHSD LR {1e-5, 3e-5} và 10 epoch;
+# ViANLI LR {1e-5, 3e-5}. Mức 2e-5 / 7 epoch đã có (run-173, run-170). Dải run-340..run-349. Khoảng 1 giờ.
+# Test chạy sau mỗi run chỉ để báo cáo; chọn cấu hình bằng validation macro F1 (xem D033).
+evaluate_test: true
+runs:
+  - run_id: run-340
+    config: ../../experiments/vihsd/exp-097.yaml
+    seed: 42
+  - run_id: run-341
+    config: ../../experiments/vihsd/exp-098.yaml
+    seed: 42
+  - run_id: run-342
+    config: ../../experiments/vihsd/exp-099.yaml
+    seed: 42
+  - run_id: run-343
+    config: ../../experiments/vianli/exp-103.yaml
+    seed: 42
+  - run_id: run-344
+    config: ../../experiments/vianli/exp-104.yaml
+    seed: 42

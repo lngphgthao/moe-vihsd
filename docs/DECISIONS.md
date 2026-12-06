@@ -1,5 +1,31 @@
 # Quyết định hiện hành
 
+## D033 — 2026-12-07: quét cấu hình full FT và quy tắc khóa trước đợt nhiều seed
+
+Người dùng duyệt ngày 2026-12-07. Claim chính (head gốc full FT ngang MoE full FT trên ViHSD/ViANLI)
+cần đợt nhiều seed; để đợt đó không phải chạy lại, cấu hình được quét rồi khóa trước.
+
+Lưới quét (seed 42, cùng lưới cho hai head):
+- ViHSD: LR encoder {1e-5, 2e-5, 3e-5} với 7 epoch, và LR 2e-5 với 10 epoch (run-173/281 đạt best ở
+  epoch 7 và 6 trên 7).
+- ViANLI: LR encoder {1e-5, 2e-5, 3e-5} với 7 epoch (best epoch đã sớm, không thêm epoch).
+- Head gốc dùng một LR chung. MoE giữ head/router 1e-4 / 3e-5, coef 0.1, E=4, top-2, H=512, mean.
+- Mức 2e-5 / 7 epoch đã có: run-173, run-170 (head gốc), run-281, run-291 (MoE). Run mới: exp-097..106,
+  run-340..344 và run-350..354, lane `configs/groups/d033/{a0,a1}.yaml`, một tài khoản.
+
+Quy tắc chọn và khóa:
+1. Với mỗi cặp (dataset, head), chọn cấu hình có validation macro F1 cao nhất. Nếu cấu hình
+   2e-5 / 7 epoch kém cấu hình tốt nhất không quá 0.005, giữ 2e-5 / 7 epoch để tránh chọn theo nhiễu
+   của một seed. Test chỉ báo cáo, không dùng để chọn.
+2. Ghi cấu hình đã chọn và một commit sạch vào quyết định khóa (D034) trước khi chạy đợt seed;
+   không sửa `src/`, `train.py`, dữ liệu hay config của cấu hình đã khóa cho tới khi đợt seed xong.
+3. Đợt seed dự kiến: 10 seed (42–51), chạy lại cả seed 42 trên commit đã khóa; báo cáo mean ± SD,
+   CI 95% của hiệu số ghép cặp theo seed và TOST với ngưỡng ±1 điểm macro F1. Số seed chốt trước
+   khi chạy, không tăng theo kết quả. Chờ GVHD góp ý số seed.
+4. Không buộc chạy lại đợt seed khi thêm thí nghiệm khác (ablation thiết kế MoE, C1 full FT, Dense
+   two-stage, đo latency/bộ nhớ trên checkpoint đã lưu); buộc chạy lại khi đổi recipe hoặc code
+   huấn luyện của cấu hình đã khóa.
+
 ## D032 — 2026-12-05: MoE full FT có balance loss trên tập tiếng Anh
 
 Người dùng duyệt ngày 2026-12-05 sau khi tổng hợp D028–D031. Mọi run MoE tiếng Anh có coef 0 nên

@@ -108,6 +108,18 @@ Chạy `GROUP_SET="d032"`, `ACCOUNT="A"` (a0 khoảng 2 giờ, a1 khoảng 1.5 g
 chưa có trên W&B. So với run-190/150 (coef 0) và Dense run-100/140/130; báo cáo thêm tải expert và
 routing theo lớp để xác nhận router không còn dồn về 2 expert.
 
+## D033 — quét cấu hình full FT trước đợt nhiều seed (sau D032)
+
+| Dataset | Head | Cấu hình mới (mức 2e-5 / 7 epoch đã có) | Experiment | Run | Lane |
+|---|---|---|---|---|---|
+| ViHSD | head gốc | LR 1e-5; LR 3e-5; 10 epoch | exp-097, 098, 099 | run-340, 341, 342 | d033/a0 |
+| ViANLI | head gốc | LR 1e-5; LR 3e-5 | exp-103, 104 | run-343, 344 | d033/a0 |
+| ViHSD | MoE | LR encoder 1e-5; 3e-5; 10 epoch | exp-100, 101, 102 | run-350, 351, 352 | d033/a1 |
+| ViANLI | MoE | LR encoder 1e-5; 3e-5 | exp-105, 106 | run-353, 354 | d033/a1 |
+
+Chạy `GROUP_SET="d033"`, `ACCOUNT="A"` (mỗi lane khoảng 1 giờ). Kiểm tra run-340..354 chưa có trên
+W&B. Sau khi collect, chọn theo quy tắc D033 rồi ghi D034 (cấu hình + commit khóa) trước đợt seed.
+
 ## Follow-up exp-040 — 2026-12-02
 
 Kế thừa exp-039 và giảm riêng encoder LR 1e-5→3e-6; giữ head/router LR=3e-5,
