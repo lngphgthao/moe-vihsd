@@ -1,5 +1,31 @@
 # Quyết định hiện hành
 
+## D034 — 2026-12-07: khóa cấu hình full FT cho đợt nhiều seed
+
+Áp quy tắc D033 lên kết quả quét (seed 42, validation macro F1; run-340..354 cùng commit `eab86bdb`):
+
+| Dataset | Head | 1e-5 / 7 ep | 2e-5 / 7 ep (mặc định) | 3e-5 / 7 ep | 2e-5 / 10 ep | Chọn |
+|---|---|---|---|---|---|---|
+| ViHSD | head gốc | 0.6794 | 0.6803 (run-173) | 0.6743 | 0.6837 | mặc định (kém tốt nhất 0.0034) |
+| ViHSD | MoE | 0.6744 | 0.6902 (run-281) | 0.6885 | 0.6937 | mặc định (kém tốt nhất 0.0035) |
+| ViANLI | head gốc | 0.4565 | 0.4556 (run-170) | 0.4440 | – | mặc định (kém tốt nhất 0.0009) |
+| ViANLI | MoE | 0.4444 | 0.4525 (run-291) | 0.4542 | – | mặc định (kém tốt nhất 0.0017) |
+
+Cả bốn cặp giữ LR 2e-5, 7 epoch. Khoảng dao động trong lưới chỉ 1.0–1.9 điểm, và hiệu số MoE − head gốc
+giữ nguyên khi lấy cấu hình tốt nhất của mỗi head (ViHSD +1.0, ViANLI −0.2), nên full FT không nhạy với
+các tham số này. 10 epoch không cần: head gốc đi ngang 0.675–0.684 từ epoch 5, MoE đạt đỉnh ở epoch 3.
+
+Cấu hình khóa: ViHSD head gốc exp-053, MoE exp-082; ViANLI head gốc exp-050, MoE exp-084 (PhoBERT-base,
+batch 32, fp16, warmup 6% tuyến tính, MoE E=4 top-2 H=512 mean, head/router 1e-4 / 3e-5, coef 0.1).
+
+Đợt seed: seed 42–51, mỗi seed chạy cặp head gốc + MoE trên cả hai dataset, 40 run, kể cả chạy lại seed
+42. Lane `configs/groups/d034/{a0,a1,b0,b1,c0,c1}.yaml`, run-400..457, ba tài khoản. Mọi run của đợt
+phải cùng `git_commit`; `working_tree_dirty` chỉ được phép do tracker CSV được ghi trong lúc chạy.
+Không sửa `src/`, `train.py`, `scripts/`, dữ liệu và bốn config trên cho tới khi đợt xong. Phân tích:
+mean ± SD, CI 95% hiệu số ghép cặp theo seed (paired t), TOST ±1 điểm macro F1 trên validation; test
+báo cáo cùng cách. Số seed chốt trước khi chạy; nếu GVHD yêu cầu ít seed hơn thì dùng seed 42–46 cho
+mọi ô, không chọn seed theo kết quả. Nhóm `configs/groups/p2_capacity` (run-360..365) độc lập với đợt này.
+
 ## D033 — 2026-12-07: quét cấu hình full FT và quy tắc khóa trước đợt nhiều seed
 
 Người dùng duyệt ngày 2026-12-07. Claim chính (head gốc full FT ngang MoE full FT trên ViHSD/ViANLI)

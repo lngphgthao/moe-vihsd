@@ -1,0 +1,14 @@
+# P2 capacity controls, lane a1 (GPU 1): ViANLI C1/C2/C3 full FT, seed 42. Dải run-363..run-365.
+# So sánh với MoE full FT run-291 (exp-084, seed 42); ý nghĩa như lane a0.
+# Kiểm tra trùng run ID trên W&B/storage trước khi chạy. Test chỉ báo cáo, không dùng để chọn.
+evaluate_test: true
+runs:
+  - run_id: run-363
+    config: ../../experiments/vianli/exp-110.yaml
+    seed: 42
+  - run_id: run-364
+    config: ../../experiments/vianli/exp-111.yaml
+    seed: 42
+  - run_id: run-365
+    config: ../../experiments/vianli/exp-112.yaml
+    seed: 42

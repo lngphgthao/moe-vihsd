@@ -1,0 +1,23 @@
+# D034 lane a1 (tài khoản A, GPU 1): đợt seed trên cấu hình đã khóa, mỗi seed chạy cặp
+# head gốc + MoE full FT. ViHSD seed 44,45; ViANLI seed 43. Dải run-410..run-419. Khoảng 68 phút.
+# Test chạy sau mỗi run chỉ để báo cáo; phân tích theo D034.
+evaluate_test: true
+runs:
+  - run_id: run-410
+    config: ../../experiments/vihsd/exp-053.yaml
+    seed: 44
+  - run_id: run-411
+    config: ../../experiments/vihsd/exp-082.yaml
+    seed: 44
+  - run_id: run-412
+    config: ../../experiments/vihsd/exp-053.yaml
+    seed: 45
+  - run_id: run-413
+    config: ../../experiments/vihsd/exp-082.yaml
+    seed: 45
+  - run_id: run-414
+    config: ../../experiments/vianli/exp-050.yaml
+    seed: 43
+  - run_id: run-415
+    config: ../../experiments/vianli/exp-084.yaml
+    seed: 43

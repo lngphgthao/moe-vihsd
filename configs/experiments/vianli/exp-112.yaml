@@ -1,0 +1,15 @@
+# P2 capacity control (ViANLI): C3 full FT: một expert H=1026, khớp tham số KÍCH HOẠT/example của MoE top-2 (1.580.806 vs 1.580.807).
+# Khác exp-084 (run-291, MoE full FT E=4, top-2, H=512) chỉ ở E=1, top-1, H=1026, coef 0; giữ pooling mean,
+# expert MLP, classifier, recipe full FT và LR head/router như exp-084. Với E=1, router luôn cho trọng số 1
+# nên head là MLP dense; balance loss là hằng số nên đặt coef 0 như C1 frozen (exp-090/092).
+# Nếu D034 khóa recipe MoE khác 2e-5 / 7 epoch, tạo experiment ID mới theo recipe đã khóa.
+base_config: exp-084.yaml
+experiment_id: exp-112
+model:
+  head:
+    num_experts: 1
+    expert_hidden_dim: 1026
+    router:
+      top_k: 1
+routing:
+  balance_loss_coef: 0.0

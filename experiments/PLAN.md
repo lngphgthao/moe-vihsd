@@ -120,6 +120,21 @@ routing theo lớp để xác nhận router không còn dồn về 2 expert.
 Chạy `GROUP_SET="d033"`, `ACCOUNT="A"` (mỗi lane khoảng 1 giờ). Kiểm tra run-340..354 chưa có trên
 W&B. Sau khi collect, chọn theo quy tắc D033 rồi ghi D034 (cấu hình + commit khóa) trước đợt seed.
 
+## D034 — đợt seed trên cấu hình full FT đã khóa (sau D033)
+
+| Lane | Tài khoản | ViHSD (seed, mỗi seed 2 run) | ViANLI (seed, mỗi seed 2 run) | Run | Thời gian |
+|---|---|---|---|---|---|
+| a0 | A | 42, 43 | 42 | run-400..405 | khoảng 68 phút |
+| a1 | A | 44, 45 | 43 | run-410..415 | khoảng 68 phút |
+| b0 | B | 46, 47 | 44 | run-420..425 | khoảng 68 phút |
+| b1 | B | 48, 49 | 45 | run-430..435 | khoảng 68 phút |
+| c0 | C | 50 | 46, 47, 48 | run-440..447 | khoảng 64 phút |
+| c1 | C | 51 | 49, 50, 51 | run-450..457 | khoảng 64 phút |
+
+Trong mỗi seed, run head gốc đứng trước run MoE. Ba tài khoản phải checkout cùng một commit. Kiểm tra
+run-400..457 chưa có trên W&B. Sau khi collect: kiểm tra `git_commit` giống nhau ở mọi manifest, rồi
+phân tích theo D034.
+
 ## Follow-up exp-040 — 2026-12-02
 
 Kế thừa exp-039 và giảm riêng encoder LR 1e-5→3e-6; giữ head/router LR=3e-5,

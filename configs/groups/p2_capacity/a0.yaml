@@ -1,0 +1,15 @@
+# P2 capacity controls, lane a0 (GPU 0): ViHSD C1/C2/C3 full FT, seed 42. Dải run-360..run-362.
+# So sánh với MoE full FT run-281 (exp-082, seed 42): C1 -> MoE tách routing nhiều expert khỏi MLP một expert;
+# C2/C3 -> MoE kiểm tra lợi ích có vượt MLP dense cùng tổng / cùng kích hoạt tham số không.
+# Kiểm tra trùng run ID trên W&B/storage trước khi chạy. Test chỉ báo cáo, không dùng để chọn.
+evaluate_test: true
+runs:
+  - run_id: run-360
+    config: ../../experiments/vihsd/exp-107.yaml
+    seed: 42
+  - run_id: run-361
+    config: ../../experiments/vihsd/exp-108.yaml
+    seed: 42
+  - run_id: run-362
+    config: ../../experiments/vihsd/exp-109.yaml
+    seed: 42
