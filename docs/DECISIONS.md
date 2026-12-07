@@ -1,5 +1,114 @@
 # Quyết định hiện hành
 
+## D035 — 2026-12-08: router top-1 kiểu Switch và router ReLU trên MoE head
+
+Người dùng duyệt ngày 2026-12-08, theo góp ý GVHD ngày 2026-12-07: cần kết quả top-1 và chạy thêm router ReLU;
+sau đó, nếu đủ thời gian, chạy 14 seed khác theo thứ tự ViHSD, SST-2, MNLI, ANLI, ViANLI (đợt seed thuộc D036).
+
+Bối cảnh từ D034: router top-2 hiện hành gần như không phân biệt expert (entropy routing trung bình 1.374 trên
+ViHSD, 1.365 trên ViANLI; mức tối đa ln 4 = 1.386; tải mỗi expert 18–30%). Top-1 hiện hành chuẩn hóa lại
+weight trong tập được chọn nên weight luôn bằng 1: task loss không truyền gradient tới router, router chỉ học
+từ balance loss. Chạy top-1 nguyên trạng không phải phép so độ thưa, nên phải đổi gating trước khi chạy.
+
+Quyết định:
+1. Top-1 dùng gating kiểu Switch: weight = xác suất softmax của expert được chọn, không chuẩn hóa lại
+   (`head.router.normalize_weights: false`; mặc định `true` giữ nguyên hành vi D034). Giữ balance loss coef 0.1
+   như exp-082/084 để chỉ đổi một yếu tố so với top-2.
+2. Router ReLU điều chỉnh từ ReMoE (Wang và cộng sự, ICLR 2025, arXiv 2412.14711): gate = ReLU(W·h), không
+   softmax, không chuẩn hóa; số expert active thay đổi theo mẫu. Regularizer là L1 có cân bằng tải
+   (L = mean_b Σ_e f_e · g_{b,e}, f_e = E/(k·B) · số mẫu trong batch bật expert e, f_e không nhận gradient, k = E·(1 − độ thưa
+   mục tiêu)) với λ thích nghi: λ ← λ · α^{sign(độ thưa mục tiêu − độ thưa batch)}, α = 1.2, λ₀ = 1e-8 theo paper.
+   Biến thể ReLU không dùng balance loss cũ (`routing.balance_loss_coef` phải bằng 0, kiểm tra khi load config).
+3. Hai mức độ thưa mục tiêu: 0.5 (trung bình khoảng 2 expert, ghép với top-2) và 0.75 (khoảng 1 expert, ghép với top-1).
+4. Engine giữ và cập nhật λ (theo D008: trainer sở hữu hệ số). Head trả L1 chưa nhân hệ số và độ thưa của
+   batch trong `aux`. λ chỉ cập nhật sau bước optimizer thực sự (bỏ qua bước fp16 bị skip). Log theo epoch:
+   λ, độ thưa train, số expert active trung bình, tỉ lệ mẫu 0 expert.
+5. Mẫu có 0 expert active: đo trước ở screening seed 42. Nếu tỉ lệ trên validation tại best checkpoint vượt 1%
+   ở bất kỳ ô nào, bật fallback cho riêng các mẫu đó: dùng expert có logit router lớn nhất với weight hằng 1
+   (các mẫu này không gửi gradient tới router; báo cáo tỉ lệ). Không bật residual vì sẽ đổi thêm một yếu tố
+   so với top-2. Ghi kết quả đo và lựa chọn fallback vào D035 trước đợt seed.
+6. Chuẩn hóa hợp đồng `aux` cho mọi router: thêm `gates` [B, E] (weight thực dùng, 0 với expert không bật)
+   và `active_mask` [B, E]. TopK giữ `probabilities`, `top_indices`, `routing_weights` để code và artifact cũ
+   còn đọc được. Diagnostics và `scripts/analyze_routing.py` tính tải, số expert active, tỉ lệ 0 expert,
+   entropy (trên gate đã chuẩn hóa) và tham số active trung bình từ hai trường mới; "expert chính" là
+   argmax gate, mẫu 0 expert tách nhóm riêng.
+7. Báo cáo compute bằng số expert active thực đo trên validation/test, không bằng k danh nghĩa.
+8. Cách gọi trong báo cáo: "router ReLU (điều chỉnh từ ReMoE)", không gọi là ReMoE và không so số liệu hay
+   mượn kết luận của paper (thiết lập gốc là FFN trong Transformer, routing theo token, pretrain từ đầu).
+   Bảng khác biệt đặt ở chương phương pháp. Nếu dùng fallback thì không nói "khả vi hoàn toàn".
+
+Ràng buộc cài đặt: mặc định mọi key mới giữ nguyên hành vi hiện tại, nên config D034 (exp-053/082/050/084)
+phải cho cùng forward/loss; có test hồi quy cho điều này. Thêm test: gradient tới router khác 0 với top-1
+Switch và bằng 0 với top-1 chuẩn hóa; ReLU gate, `active_mask`, L1 có cân bằng tải; controller λ tăng/giảm
+đúng chiều và không cập nhật ở bước bị skip; diagnostics với số expert thay đổi và mẫu 0 expert.
+
+Thí nghiệm (cơ sở exp-082 ViHSD, exp-084 ViANLI; giữ PhoBERT-base, E=4, H=512, GELU, masked mean, LR 2e-5,
+7 epoch, head/router 1e-4 / 3e-5):
+- Screening seed 42 cho router ReLU: 2 dataset × 2 mức độ thưa = 4 run. Kiểm tra độ thưa hội tụ, quỹ đạo λ,
+  tỉ lệ 0 expert, expert chết. Chỉ được chỉnh α/λ₀ trên validation ở bước này nếu độ thưa không hội tụ, rồi khóa.
+- Đợt seed 42–51 ghép cặp với D034: top-1 Switch, ReLU 0.5, ReLU 0.75 trên cả hai dataset (60 run, khoảng
+  10 giờ GPU). Seed 42 của screening được chạy lại trên commit khóa. Phân tích như D034: mean ± SD, CI 95%
+  hiệu số ghép cặp với top-2 (D034), TOST ±1 điểm; test chỉ báo cáo.
+Experiment/run ID cấp khi tạo config sau khi cài đặt xong và test qua.
+
+Ghi chú cài đặt (2026-12-08): đã cài đặt theo D035, mặc định giữ nguyên hành vi cũ (head top-k mới
+khớp tuyệt đối với code trước D035 về logits, balance loss và gradient trên 45 cấu hình kiểm tra);
+toàn bộ test qua. Thêm tùy chọn `routing.relu_l1.lambda_max` (mặc định không chặn, đúng paper).
+Mô phỏng nhỏ trên dữ liệu tổng hợp (head đơn, 2000 bước, batch 32, router LR = 0.3 × head LR; chỉ
+là tín hiệu, không phải bằng chứng trên PhoBERT) cho thấy:
+- Độ thưa 0.5: hội tụ được với tham số paper vì router ReLU khởi tạo đã có độ thưa khoảng 0.5; λ
+  dao động rất rộng (có lúc lên 1e4) trước khi giảm.
+- Độ thưa 0.75 với tham số paper: λ tăng tới khoảng 1e38 trước khi độ thưa kịp phản ứng (Adam giới
+  hạn bước cập nhật router theo LR), 2/3 seed sụp hoàn toàn (mọi expert chết). Chặn λ ≤ 1 tránh sụp
+  nhưng chỉ đạt độ thưa 0.55–0.58; router LR bằng head LR đạt 0.68–0.71.
+- Tỉ lệ example 0 expert 4–12% ở mọi biến thể không sụp, cao hơn ngưỡng 1% của quyết định 5.
+Cần quyết định trước screening: có thêm biến thể chặn λ (và/hoặc router LR riêng) vào screening
+hay không, và có bật fallback ngay từ screening không.
+
+Screening đã chốt (người dùng duyệt 2026-12-08, sau ghi chú cài đặt): thêm biến thể chặn λ và router LR
+riêng, bật fallback argmax ngay từ screening. Seed 42, cơ sở exp-082 (ViHSD) và exp-084 (ViANLI), mỗi
+mức độ thưa {0.5, 0.75} ba biến thể: (a) đúng paper α 1.2, λ₀ 1e-8, không chặn, router LR 3e-5;
+(b) chặn λ ≤ 1, router LR 3e-5; (c) chặn λ ≤ 1, router LR 1e-4 (bằng LR head). ViHSD exp-113..118,
+ViANLI exp-119..124 (thứ tự 0.5 a/b/c rồi 0.75 a/b/c). Lane `configs/groups/d035/a0.yaml` (độ thưa 0.5,
+run-460..465) và `a1.yaml` (0.75, run-470..475), một tài khoản, khoảng 60 phút mỗi lane. Quy tắc chọn
+biến thể cho đợt seed (đề xuất, chờ người dùng duyệt trước khi xem kết quả), áp cho từng mức độ thưa và chung cho hai dataset: loại biến thể có expert chết
+(tải < 1% trên validation) hoặc độ thưa validation lệch mục tiêu quá 0.1; trong số còn lại chọn theo
+validation macro F1 trung bình hai dataset; chênh dưới 0.005 thì ưu tiên biến thể gần paper hơn (a, rồi b).
+Báo cáo cả tỉ lệ fallback. Test chỉ báo cáo.
+
+Top-1 Switch một seed trên mọi dataset và cách huấn luyện (người dùng duyệt 2026-12-08; thay phần top-1
+của đợt seed 42–51 bằng một seed cho mọi ô, đợt nhiều seed của top-1 quyết định sau): seed 42, mỗi ô
+(dataset × frozen / two-stage / full FT) lấy cấu hình top-2 tốt nhất theo validation seed 42 của ô đó và chỉ
+đổi router sang top-1 với `normalize_weights: false`, giữ nguyên balance loss coef của tham chiếu (0.1 ở
+ViHSD frozen và full FT, ViANLI full FT, SST-2 full FT; 0 ở các ô còn lại, nơi router không có lực cân bằng
+và có thể dồn về một expert). Tham chiếu → top-1: ViHSD frozen exp-078 → exp-125, two-stage exp-054/055 →
+exp-126/127, full FT exp-082 → exp-128; ViANLI frozen và stage 1 exp-051 → exp-129, stage 2 exp-052 →
+exp-130, full FT exp-084 → exp-131; SST-2 frozen exp-067 → exp-132, two-stage exp-060/061 → exp-133/134,
+full FT exp-096 → exp-135; MNLI frozen exp-065 → exp-136, full FT exp-059 → exp-137; ANLI frozen exp-066 →
+exp-138, full FT exp-045 → exp-139 (MNLI/ANLI chưa có two-stage). Stage 2 khởi tạo từ stage 1 top-1
+(init_from). Lane `configs/groups/d035_top1/{b0,b1,c0,c1}.yaml`, run-480..483, 490..492, 500..502,
+510..514, tài khoản B và C, khoảng 2 giờ 35 phút đến 2 giờ 50 phút mỗi lane. So sánh với run top-2 seed 42
+tương ứng chỉ là screening một seed, không kết luận ý nghĩa thống kê.
+
+Còn chờ GVHD (thuộc D036): "14 seed khác" là tổng 15 seed hay thêm 14 seed; đợt mở rộng dùng MoE nào.
+
+## D034 — kết quả (2026-12-07)
+
+40/40 run completed, cùng commit `3b2c92b`, mỗi experiment một `config_fingerprint`; `working_tree_dirty`
+bật ở mọi run (D034 cho phép do tracker CSV; manifest không ghi tên file nên không xác minh tuyệt đối).
+Tracker đã gộp từ ba lane. 10 seed (42–51), hiệu số MoE − head gốc ghép cặp theo seed, đơn vị điểm macro F1:
+
+| Dataset | Split | Head gốc | MoE top-2 | Hiệu số | CI 95% | TOST ±1 | MoE thắng |
+|---|---|---|---|---|---|---|---|
+| ViHSD | val | 0.6862 ± 0.0081 | 0.6846 ± 0.0049 | −0.16 | [−0.82, +0.51] | tương đương | 5/10 |
+| ViHSD | test | 0.6538 ± 0.0039 | 0.6511 ± 0.0076 | −0.27 | [−0.67, +0.14] | tương đương | 3/10 |
+| ViANLI | val | 0.4515 ± 0.0047 | 0.4457 ± 0.0048 | −0.58 | [−1.05, −0.12] | tương đương | 1/10 |
+| ViANLI | test | 0.4444 ± 0.0064 | 0.4367 ± 0.0118 | −0.77 | [−1.77, +0.24] | chưa kết luận | 3/10 |
+
+ViHSD: MoE ngang head gốc; mức +1.0 của một seed (run-281) không còn. ViANLI: MoE kém nhẹ và nhất quán
+trên validation, vẫn trong ±1 điểm. Routing gần đều (xem D035). Seed 42 chạy lại khác run cũ
+(ViHSD head gốc 0.6759 so với run-173 0.6803) do nhiễu GPU không deterministic.
+
 ## D034 — 2026-12-07: khóa cấu hình full FT cho đợt nhiều seed
 
 Áp quy tắc D033 lên kết quả quét (seed 42, validation macro F1; run-340..354 cùng commit `eab86bdb`):

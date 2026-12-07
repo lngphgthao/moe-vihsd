@@ -1,8 +1,10 @@
-"""MoE head theo example; giữ phép tính expert/top-k hiện hành."""
+"""MoE head theo example; router top-k (mặc định, giữ phép tính hiện hành) hoặc ReLU (D035)."""
 from typing import Any
 import torch
 from torch import nn
-from src.models.heads.router import TopKRouter
+from src.models.heads.router import ReLURouter, TopKRouter, dense_gates
+
+ROUTER_SELECTIONS = {"top_k", "relu"}
 
 class MoEExpert(nn.Module):
     """Expert MLP hai layer: Linear -> activation -> dropout -> Linear."""
@@ -45,12 +47,18 @@ class MoEHead(nn.Module):
     """Routing head của Classifier-MoE.
 
     1. Router nhận representation h và tính routing score của expert.
-    2. Dùng top-k routing để chọn k expert cho mỗi example.
+    2. Top-k chọn k expert cho mỗi example; ReLU bật mọi expert có gate dương (số lượng thay đổi).
     3. Phân phối example tới N expert MLP hai layer độc lập.
-    4. Kết hợp output được chọn bằng routing weight đã chuẩn hóa.
+    4. Kết hợp output được chọn bằng gate: top-k dùng weight đã chuẩn hóa (mặc định) hoặc xác suất
+       softmax (``normalize_weights=False``, kiểu Switch); ReLU dùng gate không chuẩn hóa.
     5. Có thể kết hợp thêm shared expert và/hoặc residual connection.
     6. Đưa representation kết hợp vào linear classification layer cuối.
-    7. Tính auxiliary load-balancing loss.
+    7. Tính auxiliary loss: load-balancing (top-k) hoặc L1 có cân bằng tải chưa nhân hệ số (ReLU).
+
+    ``aux`` luôn có ``gates`` [B, E] và ``active_mask`` [B, E]. Top-k giữ thêm ``probabilities``,
+    ``top_indices``, ``routing_weights`` như trước D035. ReLU trả ``probabilities`` là gate đã
+    chuẩn hóa theo hàng (hàng không có expert nào bằng 0), cùng ``l1_loss``, ``sparsity``,
+    ``zero_active_fraction`` và ``fallback_mask``.
     """
 
     def __init__(
@@ -58,19 +66,23 @@ class MoEHead(nn.Module):
         input_dim: int,
         num_labels: int,
         num_experts: int = 4,
-        top_k: int = 2,
+        top_k: int | None = 2,
         expert_hidden_dim: int = 512,
         dropout: float = 0.1,
         shared_expert: bool = False,
         use_residual: bool = False,
         activation: str = "gelu",
         classifier_dropout: float = 0.0,
+        router_selection: str = "top_k",
+        normalize_weights: bool = True,
+        target_sparsity: float | None = None,
+        zero_fallback: str = "none",
     ) -> None:
         super().__init__()
         self.input_dim = int(input_dim)
         self.num_labels = int(num_labels)
         self.num_experts = int(num_experts)
-        self.top_k = int(top_k)
+        self.top_k = None if top_k is None else int(top_k)
         self.expert_hidden_dim = int(expert_hidden_dim)
         self.dropout_rate = float(dropout)
         self.use_shared_expert = bool(shared_expert)
@@ -80,10 +92,20 @@ class MoEHead(nn.Module):
 
         if self.num_experts < 1:
             raise ValueError("num_experts must be at least 1")
-        if self.top_k < 1 or self.top_k > self.num_experts:
-            raise ValueError(f"top_k ({self.top_k}) must be between 1 and num_experts ({self.num_experts})")
-
-        self.router = TopKRouter(self.input_dim, self.num_experts, self.top_k)
+        self.router_selection = str(router_selection)
+        if self.router_selection not in ROUTER_SELECTIONS:
+            raise ValueError(f"router selection must be one of {sorted(ROUTER_SELECTIONS)}")
+        if self.router_selection == "top_k":
+            if self.top_k is None or self.top_k < 1 or self.top_k > self.num_experts:
+                raise ValueError(f"top_k ({self.top_k}) must be between 1 and num_experts ({self.num_experts})")
+            self.router = TopKRouter(self.input_dim, self.num_experts, self.top_k,
+                                     normalize_weights=normalize_weights)
+        else:
+            self.top_k = None
+            if target_sparsity is None:
+                raise ValueError("ReLU router requires router.target_sparsity")
+            self.router = ReLURouter(self.input_dim, self.num_experts, target_sparsity,
+                                     zero_fallback=zero_fallback)
         self.experts = nn.ModuleList(
             [
                 MoEExpert(
@@ -119,6 +141,8 @@ class MoEHead(nn.Module):
             logits: Classification logits có shape (batch_size, num_labels).
             aux: Dictionary chứa auxiliary loss và routing metric.
         """
+        if self.router_selection == "relu":
+            return self._forward_relu(h)
         weights, top_indices, probabilities = self.router(h)
 
         moe_output = torch.zeros_like(h)
@@ -131,17 +155,10 @@ class MoEHead(nn.Module):
             expert_weight = weights[sample_indices, choice_indices].unsqueeze(-1)
             moe_output.index_add_(0, sample_indices, expert_out * expert_weight)
 
-        if self.shared_expert is not None:
-            shared_out = self.shared_expert(h)
-            moe_output = moe_output + shared_out
-
-        if self.use_residual:
-            combined = h + moe_output
-        else:
-            combined = moe_output
-
-        logits = self.classifier(self.classifier_dropout(combined))
+        logits = self._classify(h, moe_output)
         balance_loss = self.router.load_balance_loss(probabilities, top_indices)
+        gates = dense_gates(weights, top_indices, self.num_experts)
+        active_mask = torch.zeros_like(gates, dtype=torch.bool).scatter(1, top_indices, True)
 
         self.last_routing_info = {
             "balance_loss": balance_loss.detach(),
@@ -154,5 +171,49 @@ class MoEHead(nn.Module):
             "probabilities": probabilities,
             "top_indices": top_indices,
             "routing_weights": weights,
+            "gates": gates,
+            "active_mask": active_mask,
+        }
+        return logits, aux
+
+    def _classify(self, h: torch.Tensor, moe_output: torch.Tensor) -> torch.Tensor:
+        if self.shared_expert is not None:
+            moe_output = moe_output + self.shared_expert(h)
+        combined = h + moe_output if self.use_residual else moe_output
+        return self.classifier(self.classifier_dropout(combined))
+
+    def _forward_relu(self, h: torch.Tensor) -> tuple[torch.Tensor, dict[str, Any]]:
+        gates, raw_gates, active_mask, fallback = self.router(h)
+        moe_output = torch.zeros_like(h)
+        for expert_id, expert in enumerate(self.experts):
+            sample_indices = active_mask[:, expert_id].nonzero(as_tuple=True)[0]
+            if sample_indices.numel() == 0:
+                continue
+            expert_out = expert(h[sample_indices])
+            expert_weight = gates[sample_indices, expert_id].unsqueeze(-1).to(expert_out.dtype)
+            moe_output.index_add_(0, sample_indices, (expert_out * expert_weight).to(moe_output.dtype))
+
+        logits = self._classify(h, moe_output)
+        l1_loss = self.router.l1_loss(raw_gates)
+        raw_active = raw_gates > 0
+        sparsity = 1.0 - raw_active.float().mean()
+        zero_active = (~raw_active.any(dim=-1)).float().mean()
+        totals = gates.float().sum(dim=-1, keepdim=True)
+        shares = torch.where(totals > 0, gates.float() / totals.clamp_min(1e-12), torch.zeros_like(totals))
+
+        self.last_routing_info = {
+            "l1_loss": l1_loss.detach(),
+            "gates": gates.detach(),
+            "sparsity": sparsity.detach(),
+        }
+        aux = {
+            "balance_loss": l1_loss.new_zeros(()),
+            "l1_loss": l1_loss,
+            "sparsity": sparsity.detach(),
+            "zero_active_fraction": zero_active.detach(),
+            "probabilities": shares,
+            "gates": gates,
+            "active_mask": active_mask,
+            "fallback_mask": fallback,
         }
         return logits, aux

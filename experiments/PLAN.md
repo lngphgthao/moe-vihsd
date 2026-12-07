@@ -135,6 +135,28 @@ Trong mỗi seed, run head gốc đứng trước run MoE. Ba tài khoản phả
 run-400..457 chưa có trên W&B. Sau khi collect: kiểm tra `git_commit` giống nhau ở mọi manifest, rồi
 phân tích theo D034.
 
+Trạng thái 2026-12-07: hoàn tất 40/40 run, cùng commit `3b2c92b`; kết quả ở DECISIONS (D034 — kết quả)
+và RESULTS mục 9.
+
+## D035 — router top-1 Switch và router ReLU (sau D034)
+
+Thứ tự công việc:
+1. Cài đặt theo D035: `normalize_weights`, router ReLU + L1 có cân bằng tải, controller λ trong engine,
+   `gates`/`active_mask` trong `aux`, cập nhật diagnostics và `scripts/analyze_routing.py`; test hồi quy cho
+   config D034 và test mới. Commit sạch.
+1b. Đã xong 2026-12-08: code, test (91 test qua) và config screening.
+2. Screening seed 42 theo D035 (12 run: hai mức độ thưa × ba biến thể a/b/c × hai dataset, fallback argmax):
+   `GROUP_SET="d035"`, `ACCOUNT="A"`, lane a0 (run-460..465) và a1 (run-470..475), khoảng 60 phút mỗi lane.
+   Kiểm tra run-460..475 chưa có trên W&B. Chọn biến thể theo quy tắc ghi trong D035.
+2b. Song song với screening: top-1 Switch seed 42 trên mọi dataset và cách huấn luyện, `GROUP_SET="d035_top1"`,
+   tài khoản B (lane b0, b1) và C (c0, c1), 15 run, khoảng 2 giờ 35 phút đến 2 giờ 50 phút mỗi lane. Cùng commit với
+   screening. Kiểm tra run-480..514 chưa có trên W&B.
+3. Khóa commit, tạo config và lane cho đợt seed 42–51 của router ReLU (hai biến thể đã chọn × hai dataset,
+   40 run). Top-1 nhiều seed quyết định sau khi có kết quả một seed. Mọi run cùng `git_commit`.
+4. Phân tích ghép cặp với top-2 của D034, kèm routing (tải, số expert active thực đo, entropy).
+5. Sau đó D036: đợt seed mở rộng theo thứ tự ViHSD, SST-2, MNLI, ANLI, ViANLI, chờ GVHD xác nhận số seed
+   và MoE dùng cho đợt này.
+
 ## Follow-up exp-040 — 2026-12-02
 
 Kế thừa exp-039 và giảm riêng encoder LR 1e-5→3e-6; giữ head/router LR=3e-5,

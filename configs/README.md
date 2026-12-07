@@ -24,6 +24,11 @@ Group chạy với ID tường minh trùng artifact sẽ dừng thay vì ghi đ�
 Model chỉ nhận backbone/revision/freeze_backbone và head.type original hoặc moe.
 MoE tách router.scoring=linear, router.selection=top_k, router.top_k khỏi expert settings.
 Trainer nhận routing.balance_loss_coef; head trả balance_loss thô.
+D035: `router.normalize_weights: false` cho top-k dùng xác suất softmax làm weight (kiểu Switch;
+mặc định true giữ hành vi cũ). `router.selection: relu` cần `router.target_sparsity` trong (0, 1),
+`router.top_k: null` (khi kế thừa), tùy chọn `router.zero_fallback: none|argmax`, và
+`routing.balance_loss_coef: 0`; λ của L1 cấu hình qua `routing.relu_l1: {alpha, lambda_init,
+lambda_max}` (mặc định 1.2, 1e-8, không chặn). Key đặt null được coi như không có.
 Có thể khởi tạo một run mới từ checkpoint weights bằng `training.initial_checkpoint`
 (định dạng safetensors); optimizer luôn được tạo mới.
 

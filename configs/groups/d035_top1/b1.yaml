@@ -1,0 +1,15 @@
+# D035 top-1 Switch, seed 42, lane b1 (tài khoản B, GPU 1): ViHSD full FT, ViHSD frozen; rồi MNLI full FT.
+# Mỗi config khác cấu hình top-2 tốt nhất theo validation của ô tương ứng chỉ ở router top-1 kiểu Switch.
+# Stage 2 nhận best checkpoint của stage 1 top-1 trong cùng lần gọi (init_from). Dải run-490..run-492. Khoảng 2 giờ 40 phút.
+# Test chạy sau mỗi run chỉ để báo cáo.
+evaluate_test: true
+runs:
+  - run_id: run-490
+    config: ../../experiments/vihsd/exp-128.yaml
+    seed: 42
+  - run_id: run-491
+    config: ../../experiments/vihsd/exp-125.yaml
+    seed: 42
+  - run_id: run-492
+    config: ../../experiments/mnli/exp-137.yaml
+    seed: 42

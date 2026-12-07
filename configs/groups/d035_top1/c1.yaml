@@ -1,0 +1,23 @@
+# D035 top-1 Switch, seed 42, lane c1 (tài khoản C, GPU 1): SST-2 frozen, two-stage, full FT; rồi ANLI full FT.
+# Mỗi config khác cấu hình top-2 tốt nhất theo validation của ô tương ứng chỉ ở router top-1 kiểu Switch.
+# Stage 2 nhận best checkpoint của stage 1 top-1 trong cùng lần gọi (init_from). Dải run-510..run-514. Khoảng 2 giờ 50 phút.
+# Test chạy sau mỗi run chỉ để báo cáo.
+evaluate_test: true
+runs:
+  - run_id: run-510
+    config: ../../experiments/sst2/exp-132.yaml
+    seed: 42
+  - run_id: run-511
+    name: sst2_top1_s1
+    config: ../../experiments/sst2/exp-133.yaml
+    seed: 42
+  - run_id: run-512
+    init_from: sst2_top1_s1
+    config: ../../experiments/sst2/exp-134.yaml
+    seed: 42
+  - run_id: run-513
+    config: ../../experiments/sst2/exp-135.yaml
+    seed: 42
+  - run_id: run-514
+    config: ../../experiments/anli/exp-139.yaml
+    seed: 42

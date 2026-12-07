@@ -136,7 +136,7 @@ src/
     classifier.py               Dense encoder + pooling + MoE head
     heads/original.py           Wrapper AutoModelForSequenceClassification
     heads/moe.py                MLP experts và kết hợp output theo example
-    heads/router.py             Linear scoring, top-k, raw balance loss
+    heads/router.py             Linear scoring; top-k + raw balance loss; ReLU + L1 cân bằng tải (D035)
   training/
     engine.py                   Train/validation, optimizer và vòng đời run
     losses.py                   Cross entropy, weighted CE, focal
@@ -173,6 +173,19 @@ E*sum(importance*load) + E*(MSE(importance,uniform)+MSE(load,uniform)).
 Đây là công thức của implementation hiện hành, không phải tuyên bố tái lập NLIMoE.
 Trainer tính classification_loss + balance_loss_coef*balance_loss, hệ số đúng một lần.
 Original trả auxiliary rỗng và balance loss bằng 0 ở trainer.
+
+D035 bổ sung, mặc định giữ nguyên mọi phép tính trên (đã đối chiếu số học với code trước D035):
+- `normalize_weights=false`: weight top-k là xác suất softmax của expert được chọn (kiểu Switch),
+  để task loss có gradient tới router khi k=1.
+- Router ReLU: gate = ReLU(W·h), không softmax/chuẩn hóa, số expert active thay đổi theo example.
+  Head trả L1 có cân bằng tải chưa nhân hệ số: mean_b Σ_e f_e·g_{b,e}, f_e = E/(k·B)·số example bật
+  expert e (không nhận gradient), k = E·(1 − target_sparsity). Trainer giữ λ (`AdaptiveL1Controller`):
+  sau mỗi bước optimizer thực sự λ ← λ·α^{sign(target − sparsity batch)}, tùy chọn chặn trên
+  `lambda_max`. `zero_fallback=argmax` gán example không có expert nào vào expert có logit lớn nhất
+  với gate hằng 1. Log theo epoch: l1_loss, weighted_l1_loss, relu_l1_lambda, sparsity,
+  zero_active_fraction, active_experts_mean.
+- Mọi router trả `gates` [B, E] và `active_mask` [B, E]; diagnostics và `scripts/analyze_routing.py`
+  tính tải, số expert active, tỉ lệ example không có expert và entropy (trên example có expert) từ đó.
 
 Nhóm optimizer phân biệt encoder/head/router bằng ownership tham số; router được ưu tiên.
 Thông số được chia một lần, bỏ tham số frozen. head/router learning rate null dùng lr chung.

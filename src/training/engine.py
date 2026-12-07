@@ -60,6 +60,68 @@ def _non_finite(parameters):
 
 
 MAX_CONSECUTIVE_SKIPPED_STEPS = 100
+
+
+class AdaptiveL1Controller:
+    """Hệ số λ thích nghi cho L1 của router ReLU (D035, theo ReMoE).
+
+    Sau mỗi bước optimizer thực sự: λ ← λ · α^{sign(s* − s)}, với s* là độ thưa mục tiêu và s là
+    độ thưa của batch vừa train. Chưa đủ thưa thì λ tăng, thưa quá thì λ giảm, bằng thì giữ.
+    Trainer giữ λ (D008: trainer sở hữu hệ số); head chỉ trả L1 chưa nhân hệ số.
+
+    ``lambda_max`` (mặc định None = đúng như paper, không chặn) giới hạn trên của λ. ReMoE không có
+    chặn; tùy chọn này chỉ dùng khi screening cho thấy λ tăng vượt kiểm soát.
+    """
+
+    def __init__(self, target_sparsity, alpha=1.2, lambda_init=1e-8, lambda_max=None):
+        self.target = float(target_sparsity)
+        self.alpha = float(alpha)
+        self.value = float(lambda_init)
+        self.lambda_max = None if lambda_max is None else float(lambda_max)
+        self.updates = 0
+        if not 0.0 < self.target < 1.0:
+            raise ValueError("router.target_sparsity must be in (0, 1)")
+        if not math.isfinite(self.alpha) or self.alpha <= 1.0:
+            raise ValueError("routing.relu_l1.alpha must be finite and > 1")
+        if not math.isfinite(self.value) or self.value <= 0.0:
+            raise ValueError("routing.relu_l1.lambda_init must be finite and positive")
+        if self.lambda_max is not None and not (math.isfinite(self.lambda_max) and self.lambda_max >= self.value):
+            raise ValueError("routing.relu_l1.lambda_max must be finite and >= lambda_init")
+
+    def update(self, sparsity):
+        sparsity = float(sparsity)
+        if sparsity < self.target:
+            self.value *= self.alpha
+        elif sparsity > self.target:
+            self.value /= self.alpha
+        if self.lambda_max is not None:
+            self.value = min(self.value, self.lambda_max)
+        self.updates += 1
+        return self.value
+
+
+def build_l1_controller(config):
+    """Tạo controller khi head dùng router ReLU; kiểm tra các key liên quan cho mọi config."""
+    head = config.get("model", {}).get("head", {}) or {}
+    router = head.get("router", {}) or {}
+    routing = config.get("routing", {}) or {}
+    relu = head.get("type") == "moe" and router.get("selection") == "relu"
+    settings = routing.get("relu_l1")
+    if not relu:
+        if settings is not None:
+            raise ValueError("routing.relu_l1 only applies to model.head.router.selection=relu")
+        return None
+    if float(routing.get("balance_loss_coef", 0.0)) != 0.0:
+        raise ValueError("ReLU router uses its own L1 regularizer; set routing.balance_loss_coef to 0")
+    settings = settings or {}
+    unknown = set(settings) - {"alpha", "lambda_init", "lambda_max"}
+    if unknown:
+        raise ValueError(f"Unknown routing.relu_l1 keys: {sorted(unknown)}")
+    if router.get("target_sparsity") is None:
+        raise ValueError("ReLU router requires model.head.router.target_sparsity")
+    return AdaptiveL1Controller(router["target_sparsity"], alpha=settings.get("alpha", 1.2),
+                                lambda_init=settings.get("lambda_init", 1e-8),
+                                lambda_max=settings.get("lambda_max"))
 DEADLINE_ENV = "TRAIN_DEADLINE_UNIX"
 
 
@@ -105,7 +167,7 @@ def evaluate(model, loader, device, label_names=None, precision=None):
 def train_epoch(
     model, loader, optimizer, device, balance_factor, epoch, total_epochs, config,
     label_names=None, *, initial_step=0, on_evaluate=None,
-    scaler=None, scheduler=None, precision=None, stop_requested=None,
+    scaler=None, scheduler=None, precision=None, stop_requested=None, l1_controller=None,
 ):
     """Train một epoch; ``stop_requested`` trả True thì đánh giá tại bước hiện tại rồi dừng."""
     import time
@@ -119,6 +181,11 @@ def train_epoch(
     total_auxiliary_loss = 0.0
     total_classification_loss = 0.0
     total_balance_loss = 0.0
+    total_l1_loss = 0.0
+    total_weighted_l1_loss = 0.0
+    total_sparsity = 0.0
+    total_zero_active = 0.0
+    total_active_experts = 0.0
     total_correct = 0
     total_examples = 0
     all_preds = []
@@ -128,13 +195,13 @@ def train_epoch(
     def current_metrics():
         cls_metrics = compute_classification_metrics(all_labels, all_preds, label_names=label_names)
         denominator = max(total_examples, 1)
-        return {
+        metrics = {
             "loss": total_loss / denominator,
             "classification_loss": total_classification_loss / denominator,
             "balance_loss": total_balance_loss / denominator,
             "auxiliary_loss": total_auxiliary_loss / denominator,
             "weighted_auxiliary_loss": (
-                balance_factor * total_balance_loss
+                balance_factor * total_balance_loss + total_weighted_l1_loss
             ) / denominator,
             "accuracy": cls_metrics["accuracy"],
             "macro_f1": cls_metrics["macro_f1"],
@@ -146,6 +213,18 @@ def train_epoch(
             "examples_per_second": total_examples / max(time.perf_counter() - started, 1e-9),
             "stopped_early": stopped_early,
         }
+        if l1_controller is not None:
+            metrics.update({
+                "l1_loss": total_l1_loss / denominator,
+                "weighted_l1_loss": total_weighted_l1_loss / denominator,
+                "relu_l1_lambda": l1_controller.value,
+                "relu_l1_lambda_updates": l1_controller.updates,
+                "target_sparsity": l1_controller.target,
+                "sparsity": total_sparsity / denominator,
+                "zero_active_fraction": total_zero_active / denominator,
+                "active_experts_mean": total_active_experts / denominator,
+            })
+        return metrics
 
     progress = tqdm(
         loader,
@@ -185,6 +264,12 @@ def train_epoch(
         classification_loss = compute_task_loss(logits, labels, config)
         balance_loss = aux.get("balance_loss", 0.0)
         loss = classification_loss + balance_factor * balance_loss
+        l1_lambda = None
+        if l1_controller is not None:
+            if "l1_loss" not in aux:
+                raise ValueError("ReLU L1 controller is set but the model returned no l1_loss")
+            l1_lambda = l1_controller.value
+            loss = loss + l1_lambda * aux["l1_loss"].float()
         if not torch.isfinite(loss):
             raise ValueError(
                 f"Non-finite training loss at epoch={epoch} batch={batch_index}: "
@@ -197,7 +282,8 @@ def train_epoch(
         else:
             loss.backward()
         grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-        if not torch.isfinite(grad_norm):
+        step_taken = bool(torch.isfinite(grad_norm))
+        if not step_taken:
             if scaler is None:
                 raise ValueError(
                     f"Non-finite gradient norm at epoch={epoch} batch={batch_index}; "
@@ -220,6 +306,9 @@ def train_epoch(
             optimizer.step()
         if scheduler is not None:
             scheduler.step()
+        if l1_controller is not None and step_taken:
+            # λ chỉ đổi khi tham số thực sự đổi; bước fp16 bị GradScaler bỏ qua không cập nhật.
+            l1_controller.update(aux["sparsity"])
         non_finite_parameters = _non_finite(
             (name, p) for name, p in model.named_parameters() if p.requires_grad
         )
@@ -232,6 +321,14 @@ def train_epoch(
         total_classification_loss += float(classification_loss.detach()) * labels.size(0)
         total_balance_loss += float(torch.as_tensor(balance_loss).detach()) * labels.size(0)
         total_auxiliary_loss += float(torch.as_tensor(balance_loss).detach()) * labels.size(0)
+        if l1_controller is not None:
+            l1_value = float(aux["l1_loss"].detach())
+            total_l1_loss += l1_value * labels.size(0)
+            total_auxiliary_loss += l1_value * labels.size(0)
+            total_weighted_l1_loss += l1_lambda * l1_value * labels.size(0)
+            total_sparsity += float(aux["sparsity"]) * labels.size(0)
+            total_zero_active += float(aux["zero_active_fraction"]) * labels.size(0)
+            total_active_experts += float(aux["active_mask"].float().sum(-1).mean()) * labels.size(0)
         preds = logits.argmax(dim=-1).cpu().tolist()
         labs = labels.cpu().tolist()
         all_preds.extend(preds)
@@ -335,6 +432,7 @@ def run_training(config, config_path, overrides, run_id=None, *, tracker=None):
     factor = float(config.get("routing", {}).get("balance_loss_coef", 0.0))
     if not math.isfinite(factor) or factor < 0:
         raise ValueError("routing.balance_loss_coef must be finite and non-negative")
+    l1_controller = build_l1_controller(config)
     artifacts = RunArtifacts(config, run_id, config_path, overrides, tracker=tracker or TRACKER)
     wb = None
     sync_failed = False
@@ -442,7 +540,7 @@ def run_training(config, config_path, overrides, run_id=None, *, tracker=None):
                                             epoch, epochs, config, bundle.label_names,
                                             initial_step=step, on_evaluate=validate,
                                             scaler=scaler, scheduler=scheduler, precision=precision,
-                                            stop_requested=stop_requested)
+                                            stop_requested=stop_requested, l1_controller=l1_controller)
                 step += train_metrics["steps"]
                 if not config["training"].get("eval_frequency"):
                     validate(train_metrics, epoch, step)

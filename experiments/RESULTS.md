@@ -148,3 +148,31 @@ theo validation macro F1. Bảng ghi thang điểm 0–1; số được làm tr�
 - Implementation xác nhận MoE `pooling: mean` dùng trung bình các hidden states có
   mask 1 tại `src/models/classifier.py`; original gọi native
   `AutoModelForSequenceClassification` tại `src/models/heads/original.py`.
+
+## 9. D034: head gốc so với MoE top-2, full FT, 10 seed (2026-12-07)
+
+PhoBERT-base, cấu hình khóa D034 (ViHSD exp-053/082, ViANLI exp-050/084), seed 42–51, run-400..457, cùng
+commit `3b2c92b`. Validation dùng chọn checkpoint; test chỉ báo cáo. Hiệu số MoE − head gốc ghép cặp theo
+seed, đơn vị điểm macro F1; TOST với ngưỡng ±1 điểm (CI 90% nằm trong ±1).
+
+| Dataset | Split | Head gốc | MoE top-2 | Hiệu số | CI 95% | TOST ±1 | MoE thắng |
+|---|---|---|---|---|---|---|---|
+| ViHSD | val | 0.6862 ± 0.0081 | 0.6846 ± 0.0049 | −0.16 | [−0.82, +0.51] | tương đương | 5/10 |
+| ViHSD | test | 0.6538 ± 0.0039 | 0.6511 ± 0.0076 | −0.27 | [−0.67, +0.14] | tương đương | 3/10 |
+| ViANLI | val | 0.4515 ± 0.0047 | 0.4457 ± 0.0048 | −0.58 | [−1.05, −0.12] | tương đương | 1/10 |
+| ViANLI | test | 0.4444 ± 0.0064 | 0.4367 ± 0.0118 | −0.77 | [−1.77, +0.24] | chưa kết luận | 3/10 |
+
+Quan sát:
+- ViHSD: MoE và head gốc tương đương trong ±1 điểm trên cả validation và test. Mức +1.0 điểm của MoE ở
+  một seed (run-281, D034) không lặp lại khi có 10 seed.
+- ViANLI: MoE thấp hơn khoảng 0.6 điểm trên validation, nhất quán (1/10 seed thắng, CI 95% không chứa 0),
+  nhưng vẫn trong ngưỡng tương đương. Test dao động lớn hơn nên chưa kết luận.
+- Routing tại best checkpoint (validation): entropy trung bình 1.374 (ViHSD) và 1.365 (ViANLI), sát mức tối
+  đa ln 4 = 1.386; tải mỗi expert 18–30%. Router top-2 với balance coef 0.1 gần như chia đều, nên MoE head
+  hoạt động gần với trung bình hai expert. Đây là động lực cho D035.
+- Thời gian mỗi run khoảng 14 phút (ViHSD) và 6 phút (ViANLI), không khác đáng kể giữa hai head.
+- Seed 42 chạy lại khác run cũ cùng cấu hình (ViHSD head gốc 0.6759 so với 0.6803 ở run-173), cho thấy nhiễu
+  do GPU không deterministic ở mức vài phần nghìn.
+
+Nguồn: `kaggle_outputs/d034/lane_{A,B,C}` (tracker, `summary.json`, `evaluation/test.json`,
+`diagnostics/validation.json`, `manifest.json`); tracker đã gộp vào `experiments/experiment_tracker.csv`.

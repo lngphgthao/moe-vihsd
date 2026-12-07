@@ -1,0 +1,10 @@
+# D035 top-1 Switch, seed 42 (anli, full FT): khác exp-045 (top-2, run-150, val macro F1 0.4964) chỉ ở
+# router top-1 với weight = xác suất softmax (normalize_weights false). Giữ balance loss coef 0.0 như exp-045.
+# Coef 0: router chỉ có task loss, không có lực cân bằng, nên có thể dồn về một expert.
+base_config: exp-045.yaml
+experiment_id: exp-139
+model:
+  head:
+    router:
+      top_k: 1
+      normalize_weights: false

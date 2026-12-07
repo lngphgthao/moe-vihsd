@@ -1,0 +1,18 @@
+# D035 screening (seed 42): router ReLU điều chỉnh từ ReMoE, độ thưa mục tiêu 0.75 (trung bình khoảng 1 expert),
+# biến thể b: chặn λ ≤ 1, router LR 3e-5. Fallback argmax cho example không có expert nào (gate hằng 1).
+# Khác exp-084 chỉ ở router (relu thay top-k), regularizer (L1 có cân bằng tải thay balance loss coef 0.1).
+base_config: exp-084.yaml
+experiment_id: exp-123
+model:
+  head:
+    router:
+      selection: relu
+      top_k: null
+      target_sparsity: 0.75
+      zero_fallback: argmax
+routing:
+  balance_loss_coef: 0.0
+  relu_l1:
+    alpha: 1.2
+    lambda_init: 1.0e-08
+    lambda_max: 1.0

@@ -1,0 +1,20 @@
+# D035 top-1 Switch, seed 42, lane b0 (tài khoản B, GPU 0): ViANLI frozen → two-stage, full FT; rồi MNLI frozen (12 epoch).
+# Mỗi config khác cấu hình top-2 tốt nhất theo validation của ô tương ứng chỉ ở router top-1 kiểu Switch.
+# Stage 2 nhận best checkpoint của stage 1 top-1 trong cùng lần gọi (init_from). Dải run-480..run-483. Khoảng 2 giờ 45 phút.
+# Test chạy sau mỗi run chỉ để báo cáo.
+evaluate_test: true
+runs:
+  - run_id: run-480
+    name: vianli_top1_s1
+    config: ../../experiments/vianli/exp-129.yaml
+    seed: 42
+  - run_id: run-481
+    init_from: vianli_top1_s1
+    config: ../../experiments/vianli/exp-130.yaml
+    seed: 42
+  - run_id: run-482
+    config: ../../experiments/vianli/exp-131.yaml
+    seed: 42
+  - run_id: run-483
+    config: ../../experiments/mnli/exp-136.yaml
+    seed: 42

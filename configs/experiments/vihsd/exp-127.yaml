@@ -1,0 +1,11 @@
+# D035 top-1 Switch, seed 42 (vihsd, two-stage s2): khác exp-055 (top-2, run-175, val macro F1 0.6749) chỉ ở
+# router top-1 với weight = xác suất softmax (normalize_weights false). Giữ balance loss coef 0.0 như exp-055.
+# Coef 0: router chỉ có task loss, không có lực cân bằng, nên có thể dồn về một expert.
+# initial_checkpoint do group runner điền từ stage 1 top-1 tương ứng (init_from).
+base_config: exp-055.yaml
+experiment_id: exp-127
+model:
+  head:
+    router:
+      top_k: 1
+      normalize_weights: false

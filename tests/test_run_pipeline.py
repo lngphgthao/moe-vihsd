@@ -1,6 +1,7 @@
 """Kiểm tra CLI train, artifact, W&B lỗi, checkpoint và test evaluation offline."""
 import csv
 import json
+import math
 import os
 from pathlib import Path
 from types import SimpleNamespace
@@ -135,6 +136,44 @@ class TestRunPipeline(unittest.TestCase):
             row = list(csv.DictReader(tracker.read_text(encoding="utf-8").splitlines()))[0]
             self.assertEqual(row["status"], "failed")
             self.assertEqual(row["val_macro_f1"], "")
+
+    def test_relu_router_pipeline_logs_l1_and_lambda(self):
+        """D035: router ReLU chạy hết train → checkpoint → diagnostics → test; λ và độ thưa được log."""
+        with tempfile.TemporaryDirectory() as directory:
+            config = self.config(directory, "moe")
+            config["model"]["head"]["router"] = {"scoring": "linear", "selection": "relu", "top_k": None,
+                                                 "target_sparsity": 0.5}
+            config["routing"] = {"balance_loss_coef": 0.0, "relu_l1": {"alpha": 1.2, "lambda_init": 1.0e-3}}
+            source = Path(directory) / "config.yaml"
+            source.write_text(yaml.safe_dump(config), encoding="utf-8")
+            hf = BertConfig(vocab_size=12, hidden_size=8, intermediate_size=12, num_hidden_layers=1,
+                            num_attention_heads=2, num_labels=3).to_dict()
+            bundle = tiny_bundle()
+            with patch("src.utils.artifacts.TRACKER", Path(directory) / "tracker.csv"), \
+                 patch("src.models.factory.build_model",
+                       side_effect=lambda cfg, num_labels: real_build_model(cfg, num_labels, hf_config=hf)), \
+                 patch.object(engine, "prepare_run_data", return_value=bundle):
+                path = train.main(["--config", str(source), "--run-id", "run-013", "--no-smoke-test"])
+            records = [json.loads(line) for line in (path / "metrics.jsonl").read_text().splitlines()]
+            train_records = [r for r in records if r["split"] == "train"]
+            self.assertEqual(len(train_records), 2)
+            for record in train_records:
+                self.assertEqual(record["balance_loss"], 0.0)
+                self.assertAlmostEqual(record["loss"], record["classification_loss"] + record["weighted_l1_loss"], places=6)
+                self.assertEqual(record["relu_l1_lambda_updates"], 3 * record["epoch"])
+                self.assertEqual(record["target_sparsity"], 0.5)
+            # Sau 6 bước, λ = 1e-3 · 1.2^{(số lần tăng) − (số lần giảm)}.
+            exponent = round(math.log(train_records[-1]["relu_l1_lambda"] / 1e-3) / math.log(1.2))
+            self.assertLessEqual(abs(exponent), 6)
+            diagnostics = json.loads((path / "diagnostics/validation.json").read_text())
+            for row in diagnostics["by_class"].values():
+                self.assertIn("zero_active_fraction", row)
+                self.assertIn("active_experts_mean", row)
+            with patch.object(evaluate, "prepare_run_data", return_value=bundle):
+                self.assertEqual(evaluate.evaluate_run(path)["split"], "test")
+            with self.assertRaises(ValueError):
+                bad = {**config, "routing": {"balance_loss_coef": 0.1}}
+                engine.run_training(bad, "offline.yaml", [], "run-014", tracker=Path(directory) / "tracker.csv")
 
     def test_wandb_failure_keeps_local_completed_run(self):
         with tempfile.TemporaryDirectory() as directory:

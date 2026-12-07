@@ -1,8 +1,8 @@
 # Nghiên cứu MoE classification head
 
 So sánh encoder dense với **head chuẩn Hugging Face** và **MoE head** trên ViANLI/ViHSD.
-MoE hiện dùng MLP expert hai lớp, linear scoring và top-k selection. LSTM/BiLSTM và
-router mới chưa được triển khai. Phạm vi: [THESIS_SPECIFICATION](docs/THESIS_SPECIFICATION.md).
+MoE hiện dùng MLP expert hai lớp, linear scoring với top-k selection (chuẩn hóa hoặc kiểu Switch)
+hoặc router ReLU điều chỉnh từ ReMoE (D035). LSTM/BiLSTM chưa được triển khai. Phạm vi: [THESIS_SPECIFICATION](docs/THESIS_SPECIFICATION.md).
 Implementation: [ARCHITECTURE](docs/ARCHITECTURE.md). Bước tiếp theo: [PLAN](experiments/PLAN.md).
 
 Ưu tiên từ 2026-11-24 (D013): cố định **vinai/phobert-base**, kiểm chứng original trước

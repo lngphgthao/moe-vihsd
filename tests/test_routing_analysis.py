@@ -108,6 +108,54 @@ class TestRoutingAnalysis(unittest.TestCase):
             with table.open(encoding="utf-8") as stream:
                 self.assertEqual(len(list(csv.DictReader(stream))), 1)
 
+    def test_relu_router_run_with_variable_active_experts(self):
+        relu = {**MOE_HEAD, "num_experts": 4,
+                "router": {"scoring": "linear", "selection": "relu", "target_sparsity": 0.5}}
+        with tempfile.TemporaryDirectory() as tmp:
+            run = _make_run(tmp, relu)
+            loader = _loader()
+            bundle = DatasetBundle(_Tokenizer(), {"validation": loader}, LABELS, {}, 3, {})
+            table = Path(tmp) / "table.csv"
+            with patch.object(analyze_routing, "prepare_run_data", return_value=bundle):
+                analyze_routing.main(["--run-dir", str(run), "--table", str(table), "--no-text"])
+            out = run / "analysis/routing_validation"
+            summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+            self.assertEqual(summary["router_selection"], "relu")
+            self.assertIsNone(summary["top_k"])
+            hist = summary["active_experts"]["histogram"]
+            self.assertEqual(sum(hist), 13)
+            mean_active = sum(i * c for i, c in enumerate(hist)) / 13
+            self.assertAlmostEqual(summary["active_experts"]["mean"], mean_active)
+            self.assertAlmostEqual(summary["active_experts"]["zero_active_fraction"], hist[0] / 13)
+            # Bảng expert × lớp chỉ gồm example có ít nhất một expert.
+            self.assertEqual(sum(map(sum, summary["expert_by_class"]["counts"])), 13 - hist[0])
+            params = summary["head_parameters"]
+            self.assertEqual(params["router_selection"], "relu")
+            self.assertGreater(params["active_per_example"], 0)
+            _, _, _, _, model = analyze_routing.load_run_model(run, torch.device("cpu"))
+            batch = next(iter(loader))
+            with torch.no_grad():
+                _, aux = model(batch["input_ids"], batch["attention_mask"])
+            with (out / "per_example.csv").open(encoding="utf-8") as stream:
+                rows = list(csv.DictReader(stream))
+            self.assertNotIn("choice_0_expert", rows[0])
+            for i in range(len(batch["labels"])):
+                self.assertEqual(int(rows[i]["num_active_experts"]), int(aux["active_mask"][i].sum()))
+                self.assertAlmostEqual(float(rows[i]["gate_expert_2"]), float(aux["gates"][i, 2]), places=5)
+            with table.open(encoding="utf-8") as stream:
+                row = next(csv.DictReader(stream))
+            self.assertEqual(row["router_selection"], "relu")
+
+    def test_legacy_topk_arrays_without_dense_fields(self):
+        arrays = {"labels": np.array([0, 1]), "predictions": np.array([0, 1]),
+                  "confidence": np.array([.9, .8]), "lengths": np.array([3, 4]),
+                  "probabilities": np.array([[.6, .3, .1], [.1, .2, .7]]),
+                  "top_indices": np.array([[0, 1], [2, 1]]), "routing_weights": np.array([[2/3, 1/3], [.7/.9, .2/.9]])}
+        s = analyze_routing.summarize_routing(arrays, ["a", "b"])
+        self.assertEqual(s["top_k"], 2)
+        self.assertEqual(s["active_experts"]["mean"], 2.0)
+        self.assertEqual(s["expert_by_class"]["counts"], [[1, 0, 0], [0, 0, 1]])
+
     def test_single_expert_control_and_original_head(self):
         with tempfile.TemporaryDirectory() as tmp:
             run = _make_run(tmp, {**MOE_HEAD, "num_experts": 1, "router": {**MOE_HEAD["router"], "top_k": 1}})

@@ -1,0 +1,17 @@
+# D035 top-1 Switch, seed 42, lane c0 (tài khoản C, GPU 0): ViHSD two-stage; rồi ANLI frozen (15 epoch).
+# Mỗi config khác cấu hình top-2 tốt nhất theo validation của ô tương ứng chỉ ở router top-1 kiểu Switch.
+# Stage 2 nhận best checkpoint của stage 1 top-1 trong cùng lần gọi (init_from). Dải run-500..run-502. Khoảng 2 giờ 35 phút.
+# Test chạy sau mỗi run chỉ để báo cáo.
+evaluate_test: true
+runs:
+  - run_id: run-500
+    name: vihsd_top1_s1
+    config: ../../experiments/vihsd/exp-126.yaml
+    seed: 42
+  - run_id: run-501
+    init_from: vihsd_top1_s1
+    config: ../../experiments/vihsd/exp-127.yaml
+    seed: 42
+  - run_id: run-502
+    config: ../../experiments/anli/exp-138.yaml
+    seed: 42

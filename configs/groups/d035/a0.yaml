@@ -1,0 +1,23 @@
+# D035 screening lane a0 (tài khoản A, GPU 0): router ReLU độ thưa mục tiêu 0.5, seed 42,
+# ba biến thể a/b/c trên ViHSD rồi ViANLI, fallback argmax. Dải run-460..run-465. Khoảng 60 phút.
+# Đọc độ thưa, λ, tỉ lệ example không có expert, expert chết; chọn theo validation, test chỉ báo cáo.
+evaluate_test: true
+runs:
+  - run_id: run-460
+    config: ../../experiments/vihsd/exp-113.yaml
+    seed: 42
+  - run_id: run-461
+    config: ../../experiments/vihsd/exp-114.yaml
+    seed: 42
+  - run_id: run-462
+    config: ../../experiments/vihsd/exp-115.yaml
+    seed: 42
+  - run_id: run-463
+    config: ../../experiments/vianli/exp-119.yaml
+    seed: 42
+  - run_id: run-464
+    config: ../../experiments/vianli/exp-120.yaml
+    seed: 42
+  - run_id: run-465
+    config: ../../experiments/vianli/exp-121.yaml
+    seed: 42

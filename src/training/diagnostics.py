@@ -7,7 +7,8 @@ from src.evaluation.metrics import compute_prediction_diagnostics
 
 def collect_model_diagnostics(model, loader, device, label_names):
     model.eval()
-    records = defaultdict(lambda: {"example_count": 0, "probability_sum": None, "assignment_counts": None, "entropy_sum": 0.0})
+    records = defaultdict(lambda: {"example_count": 0, "probability_sum": None, "assignment_counts": None,
+                                   "entropy_sum": 0.0, "entropy_count": 0, "active_sum": 0.0, "zero_active": 0})
     classification = {}
     actual, predicted = [], []
     with torch.no_grad():
@@ -29,16 +30,29 @@ def collect_model_diagnostics(model, loader, device, label_names):
                     classification[name][key] += value
             probabilities = aux.get("probabilities")
             indices = aux.get("top_indices")
-            if probabilities is None or indices is None:
+            active = aux.get("active_mask")
+            if probabilities is None or (indices is None and active is None):
                 continue
             labels = batch["labels"].to(device)
             for class_id in labels.unique().tolist():
                 mask = labels == class_id
-                probs = probabilities[mask].detach().cpu()
+                probs = probabilities[mask].detach().float().cpu()
                 record = records[label_names[class_id]]
-                counts = torch.bincount(indices[mask].reshape(-1).cpu(), minlength=probs.shape[-1])
+                if active is not None:
+                    # Dạng dày [B, E] (D035): dùng được cho cả top-k và ReLU (số expert thay đổi).
+                    class_active = active[mask].detach().cpu()
+                    counts = class_active.sum(0).long()
+                    routed = class_active.any(-1)
+                    record["active_sum"] += float(class_active.sum())
+                    record["zero_active"] += int((~routed).sum())
+                else:
+                    counts = torch.bincount(indices[mask].reshape(-1).cpu(), minlength=probs.shape[-1])
+                    routed = torch.ones(probs.shape[0], dtype=torch.bool)
+                    record["active_sum"] += float(indices.shape[-1] * probs.shape[0])
                 record["example_count"] += int(mask.sum())
-                record["entropy_sum"] += float(-(probs * probs.clamp_min(1e-9).log()).sum())
+                # Entropy chỉ tính trên example có ít nhất một expert (hàng gate toàn 0 không có phân phối).
+                record["entropy_sum"] += float(-(probs[routed] * probs[routed].clamp_min(1e-9).log()).sum())
+                record["entropy_count"] += int(routed.sum())
                 for key, value in (("probability_sum", probs.sum(0)), ("assignment_counts", counts)):
                     record[key] = value if record[key] is None else record[key] + value
     result = {"scope": "example", "by_class": {}, "logits_by_true_class": {},
@@ -49,9 +63,13 @@ def collect_model_diagnostics(model, loader, device, label_names):
         result["probabilities_by_true_class"][name] = (record["probabilities"] / record["example_count"]).tolist()
     for name, record in records.items():
         count = record["example_count"]
+        assignments = record["assignment_counts"]
         result["by_class"][name] = {
-            "example_count": count, "routing_entropy": record["entropy_sum"] / count,
+            "example_count": count,
+            "routing_entropy": record["entropy_sum"] / max(record["entropy_count"], 1),
             "mean_probabilities": (record["probability_sum"] / count).tolist(),
-            "assignment_counts": record["assignment_counts"].tolist(),
-            "expert_load_fractions": (record["assignment_counts"] / record["assignment_counts"].sum()).tolist()}
+            "assignment_counts": assignments.tolist(),
+            "expert_load_fractions": (assignments / assignments.sum().clamp_min(1)).tolist(),
+            "active_experts_mean": record["active_sum"] / count,
+            "zero_active_fraction": record["zero_active"] / count}
     return result

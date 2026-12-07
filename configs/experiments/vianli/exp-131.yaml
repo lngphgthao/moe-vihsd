@@ -1,0 +1,9 @@
+# D035 top-1 Switch, seed 42 (vianli, full FT): khác exp-084 (top-2, run-291, val macro F1 0.4524) chỉ ở
+# router top-1 với weight = xác suất softmax (normalize_weights false). Giữ balance loss coef 0.1 như exp-084.
+base_config: exp-084.yaml
+experiment_id: exp-131
+model:
+  head:
+    router:
+      top_k: 1
+      normalize_weights: false
