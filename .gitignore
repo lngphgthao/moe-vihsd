@@ -53,3 +53,6 @@ figures/
 /data/processed/mnli/
 /data/processed/anli/
 /data/processed/sst2/
+
+# Kaggle notebook settings (machine-specific credential path)
+/configs/kaggle_notebook.json

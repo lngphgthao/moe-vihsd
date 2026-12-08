@@ -1,0 +1,5 @@
+{
+  "_comment": "Copy thành configs/kaggle_notebook.json. kernel = owner/slug lấy từ URL kaggle.com/code/<owner>/<slug> của notebook chung. config_dir: thư mục chứa kaggle.json của một tài khoản editor bất kỳ; để null nếu dùng ~/.kaggle/kaggle.json.",
+  "kernel": "<owner-username>/<notebook-slug>",
+  "config_dir": null
+}

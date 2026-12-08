@@ -184,7 +184,9 @@ class MoEHead(nn.Module):
             sample_indices, choice_indices = expert_mask.nonzero(as_tuple=True)
             expert_out = expert(h[sample_indices])
             expert_weight = weights[sample_indices, choice_indices].unsqueeze(-1)
-            moe_output.index_add_(0, sample_indices, expert_out * expert_weight)
+            # fp16 autocast: weight (softmax) là fp32, expert_out là fp16 -> tích là fp32. Khi projection đặt
+            # trước expert, h (và moe_output) là fp16 nên index_add_ cần ép kiểu; cùng kiểu thì .to là no-op.
+            moe_output.index_add_(0, sample_indices, (expert_out * expert_weight).to(moe_output.dtype))
 
         logits = self._classify(h, moe_output)
         balance_loss = self.router.load_balance_loss(probabilities, top_indices)

@@ -1,32 +1,32 @@
 # D037 lane b0 (tài khoản B, GPU 0): projection phạm vi "moe", screening seed 42, đủ ba cách huấn luyện:
 # ViHSD frozen, two-stage (s1 → s2), full FT; ViANLI two-stage (s1 = frozen) → s2, full FT.
 # Mỗi config chỉ khác top-2 tham chiếu của ô ở head.projection. Chỉ chạy đợt seed sau khi chốt cấu hình.
-# Stage 2 nhận best checkpoint của stage 1 cùng phạm vi (init_from). Dải run-530..run-536. Khoảng 105 phút.
+# Stage 2 nhận best checkpoint của stage 1 cùng phạm vi (init_from). Dải run-550..run-556 (run-530..536 fail do bug dtype fp16 ở index_add_, đã sửa; không dùng lại ID cũ). Khoảng 105 phút.
 # Test chạy sau mỗi run chỉ để báo cáo.
 evaluate_test: true
 runs:
-  - run_id: run-530
+  - run_id: run-550
     config: ../../experiments/vihsd/exp-148.yaml
     seed: 42
-  - run_id: run-531
+  - run_id: run-551
     name: vihsd_proj_moe_s1
     config: ../../experiments/vihsd/exp-150.yaml
     seed: 42
-  - run_id: run-532
+  - run_id: run-552
     init_from: vihsd_proj_moe_s1
     config: ../../experiments/vihsd/exp-152.yaml
     seed: 42
-  - run_id: run-533
+  - run_id: run-553
     config: ../../experiments/vihsd/exp-140.yaml
     seed: 42
-  - run_id: run-534
+  - run_id: run-554
     name: vianli_proj_moe_s1
     config: ../../experiments/vianli/exp-154.yaml
     seed: 42
-  - run_id: run-535
+  - run_id: run-555
     init_from: vianli_proj_moe_s1
     config: ../../experiments/vianli/exp-156.yaml
     seed: 42
-  - run_id: run-536
+  - run_id: run-556
     config: ../../experiments/vianli/exp-142.yaml
     seed: 42
