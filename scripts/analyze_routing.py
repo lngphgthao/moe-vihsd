@@ -117,6 +117,9 @@ def head_parameter_counts(head, mean_active_experts=None):
     fixed = sum(p.numel() for p in (*head.router.parameters(), *head.classifier.parameters()))
     if head.shared_expert is not None:
         fixed += sum(p.numel() for p in head.shared_expert.parameters())
+    projection = getattr(head, "input_projection", None)
+    if projection is not None:
+        fixed += sum(p.numel() for p in projection.parameters())
     selection = getattr(head, "router_selection", "top_k")
     if selection == "top_k":
         active = int(fixed + head.top_k * per_expert)
@@ -127,7 +130,8 @@ def head_parameter_counts(head, mean_active_experts=None):
     return {"total": int(total), "active_per_example": active,
             "router_selection": selection, "num_experts": head.num_experts, "top_k": head.top_k,
             "mean_active_experts": mean_active_experts, "expert_hidden_dim": head.expert_hidden_dim,
-            "shared_expert": head.shared_expert is not None}
+            "shared_expert": head.shared_expert is not None,
+            "projection_scope": getattr(head, "projection_scope", "none")}
 
 
 def ensure_dense_routing(arrays):

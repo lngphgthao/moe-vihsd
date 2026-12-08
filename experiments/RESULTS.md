@@ -176,3 +176,87 @@ Quan sát:
 
 Nguồn: `kaggle_outputs/d034/lane_{A,B,C}` (tracker, `summary.json`, `evaluation/test.json`,
 `diagnostics/validation.json`, `manifest.json`); tracker đã gộp vào `experiments/experiment_tracker.csv`.
+
+## 10. D035: router ReLU (screening) và top-1 kiểu Switch, seed 42 (2026-12-08)
+
+27 run (run-460..475, 480..483, 490..492, 500..502, 510..514), đều completed, cùng commit `27a8ce9`.
+Một seed nên mọi chênh lệch chỉ là tín hiệu. Thang nhiễu tham chiếu từ D034 (10 seed, full FT): SD của
+hiệu số ghép cặp khoảng 0.9 điểm (ViHSD) và 0.65 điểm (ViANLI); chênh dưới khoảng 1 điểm coi như nhiễu.
+
+### 10.1 Router ReLU, full FT (cơ sở exp-082 / exp-084)
+
+a: đúng paper; b: chặn λ ≤ 1; c: chặn λ ≤ 1 và router LR 1e-4. "Expert active" và tải lấy trên validation
+tại best checkpoint (đã gồm fallback). "0 expert (train)" là tỉ lệ example có cả bốn gate ReLU bằng 0 ở epoch
+tốt nhất, tức tỉ lệ dùng fallback khi train. NMI: lớp × lượt gán expert trên validation.
+
+| Dataset | Độ thưa | Biến thể | Run | Val F1 | Test F1 | Expert active | 0 expert (train) | λ ở epoch tốt nhất | Tải 4 expert | NMI |
+|---|---|---|---|---|---|---|---|---|---|---|
+| ViHSD | 0.5 | a | run-460 | 0.6891 | 0.6535 | 1.98 | 0% | ≈0 (3e-177) | .50/.00/.01/.48 | 0.02 |
+| ViHSD | 0.5 | b | run-461 | 0.6935 | 0.6514 | 2.04 | 0% | ≈0 | .49/.04/.02/.45 | 0.04 |
+| ViHSD | 0.5 | c | run-462 | 0.6889 | 0.6494 | 1.94 | 0% | ≈0 | .51/.00/.00/.49 | 0.01 |
+| ViHSD | 0.75 | a | run-470 | 0.6844 | 0.6494 | 1.01 | 1.4% | 0.28 | .82/.00/.18/.00 | 0.32 |
+| ViHSD | 0.75 | b | run-471 | 0.6816 | 0.6490 | 1.06 | 1.6% | 0.83 | .12/.00/.10/.77 | 0.28 |
+| ViHSD | 0.75 | c | run-472 | 0.6881 | 0.6557 | 1.00 | 0.4% | 0.07 | .00/.00/.00/1.0 | 0.04 |
+| ViANLI | 0.5 | a | run-463 | 0.4476 | 0.4337 | 2.04 | 0% | ≈0 | .49/.02/.49/.00 | 0.00 |
+| ViANLI | 0.5 | b | run-464 | 0.4514 | 0.4441 | 1.91 | 0% | ≈0 | .53/.01/.47/.00 | 0.00 |
+| ViANLI | 0.5 | c | run-465 | 0.4370 | 0.4407 | 1.83 | 0% | ≈0 | .53/.00/.47/.00 | 0.00 |
+| ViANLI | 0.75 | a | run-473 | 0.4299 | 0.4166 | 1.12 | 10.1% | 8e-4 | .56/.36/.00/.07 | 0.05 |
+| ViANLI | 0.75 | b | run-474 | 0.4440 | 0.4394 | 1.10 | 9.5% | 0.40 | .46/.38/.08/.08 | 0.04 |
+| ViANLI | 0.75 | c | run-475 | 0.4486 | 0.4270 | 1.00 | 10.1% | 1e-11 | 1.0/.00/.00/.00 | 0.00 |
+
+Đối chiếu MoE top-2 D034 (10 seed, validation): ViHSD 0.6846 ± 0.0049 (khoảng 0.6771–0.6920), ViANLI
+0.4457 ± 0.0048 (0.4410–0.4531); NMI của top-2 seed 42 (run-401/405) là 0.015 và 0.019.
+
+Quan sát:
+- Chất lượng: mọi biến thể ViHSD nằm trong hoặc sát khoảng của top-2 D034. ViANLI 0.75-a (0.4299) và 0.5-c
+  (0.4370) thấp hơn khoảng D034, các biến thể còn lại nằm trong khoảng. Không có biến thể nào tốt hơn rõ rệt.
+- Độ thưa 0.5: L1 gần như không hoạt động. Router ReLU khởi tạo đã có độ thưa khoảng 0.5 nên λ giảm liên tục
+  về khoảng 0 (1e-100 trở xuống). Router dồn về đúng hai expert cố định cho hầu như mọi example, hai expert còn
+  lại gần như chết; gate chỉ đổi độ lớn theo example. Thực chất là tổ hợp mềm của hai expert cố định, không còn
+  chọn expert theo example, và không liên quan đến lớp (NMI ≤ 0.04).
+- Độ thưa 0.75: λ hoạt động (khoảng 0.01–1), độ thưa train đạt đúng 0.75, validation 0.72–0.75, khoảng một expert
+  mỗi example. Routing dồn về một đến hai expert; hai ô (ViHSD-c, ViANLI-c) dồn 100% về một expert. ViHSD 0.75-a/b
+  có chuyên môn hóa theo lớp rõ nhất trong mọi run đến nay (NMI 0.28–0.32: CLEAN về một expert, OFFENSIVE/HATE
+  về expert khác). ViANLI không có chuyên môn hóa theo lớp ở bất kỳ biến thể nào.
+- Fallback: không cần ở độ thưa 0.5; ViHSD 0.75 khoảng 0.4–1.6% example, ViANLI 0.75 khoảng 10% example khi train.
+- Vụ nổ λ thấy trong mô phỏng tổng hợp không xảy ra: λ không chặn (a) chỉ lên tối đa khoảng 0.8; chặn λ ≤ 1 gần
+  như không có tác dụng. Router LR 1e-4 (c) làm routing dồn về một expert nhanh hơn ở 0.75.
+
+### 10.2 Top-1 kiểu Switch so với top-2 tham chiếu cùng ô, seed 42
+
+Tham chiếu là cấu hình top-2 tốt nhất theo validation của ô đó (chọn trong một lưới), nên so sánh thiên về
+phía top-2. "Coef" là balance loss coef (giữ nguyên như tham chiếu).
+
+| Dataset | Cách huấn luyện | Coef | Top-2 val / test | Top-1 val / test | Δ val (điểm) | Tải top-1 trên validation |
+|---|---|---|---|---|---|---|
+| ViHSD | frozen | 0.1 | 0.6087 / 0.5601 | 0.5764 / 0.5603 | −3.2 | cân bằng (.25/.18/.34/.23) |
+| ViHSD | two-stage s1 | 0 | 0.6031 / 0.5791 | 0.5869 / 0.5702 | −1.6 | 99% một expert |
+| ViHSD | two-stage s2 | 0 | 0.6749 / 0.6260 | 0.6913 / 0.6614 | +1.6 | 100% một expert |
+| ViHSD | full FT | 0.1 | 0.6902 / 0.6487 | 0.6905 / 0.6528 | +0.0 | .33/.38/.11/.18 |
+| ViANLI | frozen = s1 | 0 | 0.3394 / 0.3728 | 0.3529 / 0.3672 | +1.4 | 100% một expert |
+| ViANLI | two-stage s2 | 0 | 0.4224 / 0.4298 | 0.4436 / 0.4328 | +2.1 | 100% một expert |
+| ViANLI | full FT | 0.1 | 0.4525 / 0.4294 | 0.4399 / 0.4303 | −1.3 | cân bằng (.27/.28/.21/.24) |
+| SST-2 | frozen | 0 | 0.9383 / 0.8876 | 0.9316 / 0.8840 | −0.7 | .53/.09/.37/.01 |
+| SST-2 | two-stage s1 | 0 | 0.9026 / 0.8828 | 0.8952 / 0.8805 | −0.7 | .25/.06/.04/.65 |
+| SST-2 | two-stage s2 | 0 | 0.9528 / 0.9587 | 0.9560 / 0.9461 | +0.3 | .49/.19/.20/.12 |
+| SST-2 | full FT | 0.1 | 0.9529 / 0.9415 | 0.9509 / 0.9461 | −0.2 | cân bằng |
+| MNLI | frozen | 0 | 0.6248 / 0.6356 | 0.6171 / 0.6208 | −0.8 | .00/.40/.33/.27 |
+| MNLI | full FT | 0 | 0.8765 / 0.8748 | 0.8730 / 0.8764 | −0.4 | 100% một expert |
+| ANLI | frozen | 0 | 0.3443 / 0.3402 | 0.3357 / 0.3276 | −0.9 | 99.7% một expert |
+| ANLI | full FT | 0 | 0.4965 / 0.4906 | 0.4926 / 0.4912 | −0.4 | .59/.00/.00/.41 |
+
+Quan sát:
+- Full FT: top-1 ngang top-2 trên cả năm dataset (|Δ| ≤ 1.3 điểm, trong mức nhiễu một seed). Top-1 ViHSD full FT
+  (0.6905) nằm trong khoảng 10 seed của top-2 D034; ViANLI full FT (0.4399) thấp hơn khoảng D034 (0.4410–0.4531).
+- Frozen: top-1 thấp hơn ở 4/5 dataset; ViHSD giảm 3.2 điểm trên validation nhưng test bằng nhau (0.5603 so
+  với 0.5601), nên một phần là thiên lệch chọn tham chiếu.
+- Two-stage stage 2: top-1 cao hơn trên ViHSD (+1.6 val, +3.5 test) và ViANLI (+2.1 val), nhưng ở cả hai ô top-1
+  đã dồn 100% về một expert, tức thực chất là head một MLP; tham chiếu top-2 của hai ô này cũng là cấu hình yếu
+  (best epoch 7/7 và 1/7).
+- Không có balance loss (coef 0), top-1 dồn về một expert ở 6/10 ô; top-2 coef 0 trước đó cũng thường dồn về hai
+  expert (.50/.00/.00/.50). Có balance loss 0.1, tải cân bằng nhưng entropy router gần tối đa (1.35–1.38),
+  tức router vẫn gần như chia đều xác suất. Riêng ViHSD full FT top-1 có chuyên môn hóa vừa phải theo lớp
+  (NMI 0.12; 83% example OFFENSIVE vào một expert).
+- Chi phí: thời gian mỗi run gần như không đổi giữa top-1, top-2 và ReLU (head chiếm phần rất nhỏ so với encoder).
+
+Nguồn: `kaggle_outputs/d035/lane_{A,B,C}`; top-2 tham chiếu trong `kaggle_outputs/d028`–`d034`; tracker đã gộp.

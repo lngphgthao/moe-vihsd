@@ -187,6 +187,11 @@ D035 bổ sung, mặc định giữ nguyên mọi phép tính trên (đã đối
 - Mọi router trả `gates` [B, E] và `active_mask` [B, E]; diagnostics và `scripts/analyze_routing.py`
   tính tải, số expert active, tỉ lệ example không có expert và entropy (trên example có expert) từ đó.
 
+D037 bổ sung `model.head.projection` (mặc định không có, giữ nguyên phép tính trên): h' = Dropout(act(Linear(d, d)(h)))
+sau pooling, act mặc định tanh, dropout mặc định 0.1. `scope: moe` dùng h' cho router, expert, shared expert và
+residual; `scope: router` chỉ dùng h' cho router. Module `head.input_projection` thuộc nhóm LR head và được tạo sau
+các module cũ (cùng seed thì phần còn lại khởi tạo như khi không có projection).
+
 Nhóm optimizer phân biệt encoder/head/router bằng ownership tham số; router được ưu tiên.
 Thông số được chia một lần, bỏ tham số frozen. head/router learning rate null dùng lr chung.
 Freeze backbone giữ nguyên chính sách dropout train/eval hiện hành; không tự ép encoder eval.

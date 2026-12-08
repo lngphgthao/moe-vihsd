@@ -1,0 +1,11 @@
+# D037 lane a1 (tài khoản A, GPU 1): MNLI router ReLU độ thưa 0.75, biến thể a rồi b, seed 42.
+# Đọc độ thưa, quỹ đạo λ, tỉ lệ example không có expert, expert chết, NMI lớp × expert.
+# Dải run-522..run-523. Khoảng 220 phút. Test chạy sau mỗi run chỉ để báo cáo.
+evaluate_test: true
+runs:
+  - run_id: run-522
+    config: ../../experiments/mnli/exp-146.yaml
+    seed: 42
+  - run_id: run-523
+    config: ../../experiments/mnli/exp-147.yaml
+    seed: 42

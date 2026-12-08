@@ -5,6 +5,22 @@ from torch import nn
 from src.models.heads.router import ReLURouter, TopKRouter, dense_gates
 
 ROUTER_SELECTIONS = {"top_k", "relu"}
+PROJECTION_SCOPES = {"none", "moe", "router"}
+PROJECTION_ACTIVATIONS = {"tanh", "gelu", "relu", "none"}
+
+
+def build_input_projection(input_dim: int, activation: str, dropout: float) -> nn.Module:
+    """Projection sau pooling (D037): Linear(d, d) -> activation -> dropout.
+
+    Tanh mặc định, giống dense layer trong head phân lớp chuẩn của RoBERTa/XLM-R.
+    """
+    if activation not in PROJECTION_ACTIVATIONS:
+        raise ValueError(f"projection activation must be one of {sorted(PROJECTION_ACTIVATIONS)}")
+    layers = [nn.Linear(input_dim, input_dim)]
+    if activation != "none":
+        layers.append({"tanh": nn.Tanh, "gelu": nn.GELU, "relu": nn.ReLU}[activation]())
+    layers.append(nn.Dropout(float(dropout)))
+    return nn.Sequential(*layers)
 
 class MoEExpert(nn.Module):
     """Expert MLP hai layer: Linear -> activation -> dropout -> Linear."""
@@ -55,6 +71,10 @@ class MoEHead(nn.Module):
     6. Đưa representation kết hợp vào linear classification layer cuối.
     7. Tính auxiliary loss: load-balancing (top-k) hoặc L1 có cân bằng tải chưa nhân hệ số (ReLU).
 
+    Projection tùy chọn (D037) đặt trước bước 1: ``projection_scope="moe"`` đưa h' = dropout(act(W h))
+    vào router, expert, shared expert và residual; ``"router"`` chỉ đưa h' vào router, expert vẫn nhận h.
+    ``"none"`` (mặc định) không tạo tham số mới, giữ nguyên hành vi trước D037.
+
     ``aux`` luôn có ``gates`` [B, E] và ``active_mask`` [B, E]. Top-k giữ thêm ``probabilities``,
     ``top_indices``, ``routing_weights`` như trước D035. ReLU trả ``probabilities`` là gate đã
     chuẩn hóa theo hàng (hàng không có expert nào bằng 0), cùng ``l1_loss``, ``sparsity``,
@@ -77,6 +97,9 @@ class MoEHead(nn.Module):
         normalize_weights: bool = True,
         target_sparsity: float | None = None,
         zero_fallback: str = "none",
+        projection_scope: str = "none",
+        projection_activation: str = "tanh",
+        projection_dropout: float = 0.1,
     ) -> None:
         super().__init__()
         self.input_dim = int(input_dim)
@@ -92,6 +115,9 @@ class MoEHead(nn.Module):
 
         if self.num_experts < 1:
             raise ValueError("num_experts must be at least 1")
+        self.projection_scope = str(projection_scope)
+        if self.projection_scope not in PROJECTION_SCOPES:
+            raise ValueError(f"projection scope must be one of {sorted(PROJECTION_SCOPES)}")
         self.router_selection = str(router_selection)
         if self.router_selection not in ROUTER_SELECTIONS:
             raise ValueError(f"router selection must be one of {sorted(ROUTER_SELECTIONS)}")
@@ -129,6 +155,10 @@ class MoEHead(nn.Module):
             self.shared_expert = None
 
         self.classifier = nn.Linear(self.input_dim, self.num_labels)
+        # Tạo sau mọi module cũ: cùng seed thì router/expert/classifier khởi tạo giống hệt khi không có projection.
+        self.input_projection = (None if self.projection_scope == "none" else
+                                 build_input_projection(self.input_dim, str(projection_activation).lower(),
+                                                        projection_dropout))
         self.last_routing_info: dict[str, Any] = {}
 
     def forward(self, h: torch.Tensor) -> tuple[torch.Tensor, dict[str, Any]]:
@@ -141,9 +171,10 @@ class MoEHead(nn.Module):
             logits: Classification logits có shape (batch_size, num_labels).
             aux: Dictionary chứa auxiliary loss và routing metric.
         """
+        router_input, h = self._project(h)
         if self.router_selection == "relu":
-            return self._forward_relu(h)
-        weights, top_indices, probabilities = self.router(h)
+            return self._forward_relu(router_input, h)
+        weights, top_indices, probabilities = self.router(router_input)
 
         moe_output = torch.zeros_like(h)
         for expert_id, expert in enumerate(self.experts):
@@ -176,14 +207,21 @@ class MoEHead(nn.Module):
         }
         return logits, aux
 
+    def _project(self, h: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        """Trả (input của router, input của expert/shared/residual)."""
+        if self.input_projection is None:
+            return h, h
+        projected = self.input_projection(h)
+        return (projected, projected) if self.projection_scope == "moe" else (projected, h)
+
     def _classify(self, h: torch.Tensor, moe_output: torch.Tensor) -> torch.Tensor:
         if self.shared_expert is not None:
             moe_output = moe_output + self.shared_expert(h)
         combined = h + moe_output if self.use_residual else moe_output
         return self.classifier(self.classifier_dropout(combined))
 
-    def _forward_relu(self, h: torch.Tensor) -> tuple[torch.Tensor, dict[str, Any]]:
-        gates, raw_gates, active_mask, fallback = self.router(h)
+    def _forward_relu(self, router_input: torch.Tensor, h: torch.Tensor) -> tuple[torch.Tensor, dict[str, Any]]:
+        gates, raw_gates, active_mask, fallback = self.router(router_input)
         moe_output = torch.zeros_like(h)
         for expert_id, expert in enumerate(self.experts):
             sample_indices = active_mask[:, expert_id].nonzero(as_tuple=True)[0]

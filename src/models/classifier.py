@@ -16,6 +16,10 @@ class HeadClassifier(nn.Module):
         if self.pooling not in {"cls", "mean"}:
             raise ValueError("head.pooling must be cls or mean")
         # Key đặt null (ví dụ để bỏ giá trị kế thừa qua base_config) được coi như không có.
+        projection = head.get("projection") or {}
+        unknown = set(projection) - {"scope", "activation", "dropout"}
+        if unknown:
+            raise ValueError(f"Unknown head.projection keys: {sorted(unknown)}")
         router = {key: value for key, value in head.get("router", {}).items() if value is not None}
         selection = router.get("selection", "top_k")
         if router.get("scoring", "linear") != "linear" or selection not in ROUTER_SELECTIONS:
@@ -37,7 +41,10 @@ class HeadClassifier(nn.Module):
             router_selection=selection,
             normalize_weights=bool(router.get("normalize_weights", True)),
             target_sparsity=router.get("target_sparsity"),
-            zero_fallback=str(router.get("zero_fallback", "none")))
+            zero_fallback=str(router.get("zero_fallback", "none")),
+            projection_scope=str(projection.get("scope", "none")),
+            projection_activation=str(projection.get("activation", "tanh")),
+            projection_dropout=float(projection.get("dropout", 0.1)))
 
     @property
     def encoder(self):

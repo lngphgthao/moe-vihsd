@@ -1,0 +1,32 @@
+# D037 lane b0 (tài khoản B, GPU 0): projection phạm vi "moe", screening seed 42, đủ ba cách huấn luyện:
+# ViHSD frozen, two-stage (s1 → s2), full FT; ViANLI two-stage (s1 = frozen) → s2, full FT.
+# Mỗi config chỉ khác top-2 tham chiếu của ô ở head.projection. Chỉ chạy đợt seed sau khi chốt cấu hình.
+# Stage 2 nhận best checkpoint của stage 1 cùng phạm vi (init_from). Dải run-530..run-536. Khoảng 105 phút.
+# Test chạy sau mỗi run chỉ để báo cáo.
+evaluate_test: true
+runs:
+  - run_id: run-530
+    config: ../../experiments/vihsd/exp-148.yaml
+    seed: 42
+  - run_id: run-531
+    name: vihsd_proj_moe_s1
+    config: ../../experiments/vihsd/exp-150.yaml
+    seed: 42
+  - run_id: run-532
+    init_from: vihsd_proj_moe_s1
+    config: ../../experiments/vihsd/exp-152.yaml
+    seed: 42
+  - run_id: run-533
+    config: ../../experiments/vihsd/exp-140.yaml
+    seed: 42
+  - run_id: run-534
+    name: vianli_proj_moe_s1
+    config: ../../experiments/vianli/exp-154.yaml
+    seed: 42
+  - run_id: run-535
+    init_from: vianli_proj_moe_s1
+    config: ../../experiments/vianli/exp-156.yaml
+    seed: 42
+  - run_id: run-536
+    config: ../../experiments/vianli/exp-142.yaml
+    seed: 42

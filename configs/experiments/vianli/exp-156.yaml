@@ -1,0 +1,11 @@
+# D037: projection sau pooling trước router, h' = Dropout(tanh(Linear(768, 768) h)), dropout 0.1; phạm vi "moe":
+# router, expert và residual cùng nhận h'. Cách huấn luyện: two-stage stage 2 (full FT, khởi tạo từ stage 1 cùng phạm vi).
+# Khác exp-052 (top-2 tốt nhất theo validation của ô này) chỉ ở head.projection; tham số projection theo LR head.
+base_config: exp-052.yaml
+experiment_id: exp-156
+model:
+  head:
+    projection:
+      scope: moe
+      activation: tanh
+      dropout: 0.1

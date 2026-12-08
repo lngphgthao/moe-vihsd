@@ -1,0 +1,11 @@
+# D037 (góp ý GVHD 2026-12-08): thêm projection sau pooling, trước router: h' = Dropout(tanh(W h)), W là Linear(768, 768),
+# dropout 0.1, giống dense layer của head phân lớp chuẩn RoBERTa. Phạm vi "router": chỉ router nhận h', expert vẫn nhận h.
+# Khác exp-082 (top-2 khóa ở D034) chỉ ở head.projection; tham số projection theo LR head 1e-4.
+base_config: exp-082.yaml
+experiment_id: exp-141
+model:
+  head:
+    projection:
+      scope: router
+      activation: tanh
+      dropout: 0.1

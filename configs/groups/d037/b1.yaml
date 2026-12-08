@@ -1,0 +1,32 @@
+# D037 lane b1 (tài khoản B, GPU 1): projection phạm vi "router", screening seed 42, đủ ba cách huấn luyện:
+# ViHSD frozen, two-stage (s1 → s2), full FT; ViANLI two-stage (s1 = frozen) → s2, full FT.
+# Mỗi config chỉ khác top-2 tham chiếu của ô ở head.projection. Chỉ chạy đợt seed sau khi chốt cấu hình.
+# Stage 2 nhận best checkpoint của stage 1 cùng phạm vi (init_from). Dải run-540..run-546. Khoảng 105 phút.
+# Test chạy sau mỗi run chỉ để báo cáo.
+evaluate_test: true
+runs:
+  - run_id: run-540
+    config: ../../experiments/vihsd/exp-149.yaml
+    seed: 42
+  - run_id: run-541
+    name: vihsd_proj_router_s1
+    config: ../../experiments/vihsd/exp-151.yaml
+    seed: 42
+  - run_id: run-542
+    init_from: vihsd_proj_router_s1
+    config: ../../experiments/vihsd/exp-153.yaml
+    seed: 42
+  - run_id: run-543
+    config: ../../experiments/vihsd/exp-141.yaml
+    seed: 42
+  - run_id: run-544
+    name: vianli_proj_router_s1
+    config: ../../experiments/vianli/exp-155.yaml
+    seed: 42
+  - run_id: run-545
+    init_from: vianli_proj_router_s1
+    config: ../../experiments/vianli/exp-157.yaml
+    seed: 42
+  - run_id: run-546
+    config: ../../experiments/vianli/exp-143.yaml
+    seed: 42

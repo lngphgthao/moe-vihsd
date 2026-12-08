@@ -1,5 +1,60 @@
 # Quyết định hiện hành
 
+## D037 — 2026-12-08: projection sau pooling trước router; router ReLU trên dữ liệu lớn
+
+Góp ý GVHD 2026-12-08 (người dùng chuyển lại): (1) thêm một lớp projection và dropout sau pooling, trước
+router, chạy thử trên 1–2 dataset để xem có cải thiện không; (2) với router ReLU, chạy thêm trên dữ liệu lớn
+xem có thay đổi hay khác biệt nào. Số D036 vẫn dành cho đợt seed mở rộng.
+
+Bối cảnh: MoE head hiện đưa thẳng vector pooled h (masked mean hoặc CLS từ `last_hidden_state`, không qua
+pooler HF) vào router và expert. Head gốc (`AutoModelForSequenceClassification`, RoBERTa/XLM-R/PhoBERT) có
+dropout → Linear(d, d) → tanh → dropout trên CLS trước lớp ra, nên hai nhánh D034 khác nhau cả ở phần
+projection, không chỉ ở MoE.
+
+Quyết định:
+1. Thêm `model.head.projection` (mặc định không có, không tạo tham số, giữ nguyên forward/loss của mọi
+   config cũ): h' = Dropout(act(W h)), W là Linear(d, d), act mặc định tanh (như head gốc), dropout 0.1.
+   `scope: moe` đưa h' vào router, expert, shared expert và residual; `scope: router` chỉ đưa h' vào router,
+   expert vẫn nhận h. Tham số projection thuộc nhóm LR head. Projection được tạo sau các module cũ nên cùng
+   seed thì router/expert/classifier khởi tạo giống hệt D034.
+2. Thí nghiệm projection: ViHSD và ViANLI, đủ ba cách huấn luyện (người dùng yêu cầu 2026-12-08), hai phạm vi,
+   screening seed 42 (14 run). Mỗi config chỉ khác top-2 tốt nhất theo validation của ô đó ở `head.projection`
+   (cùng tham chiếu như bảng top-1 D035, RESULTS 10.2):
+   | Dataset | Cách huấn luyện | Tham chiếu top-2 | moe | router |
+   |---|---|---|---|---|
+   | ViHSD | frozen | exp-078 | exp-148 | exp-149 |
+   | ViHSD | two-stage s1 / s2 | exp-054 / exp-055 | exp-150 / exp-152 | exp-151 / exp-153 |
+   | ViHSD | full FT | exp-082 | exp-140 | exp-141 |
+   | ViANLI | frozen = s1 / s2 | exp-051 / exp-052 | exp-154 / exp-156 | exp-155 / exp-157 |
+   | ViANLI | full FT | exp-084 | exp-142 | exp-143 |
+   Stage 2 khởi tạo từ stage 1 cùng phạm vi. Một seed chỉ là tín hiệu (nhiễu khoảng 1 điểm theo D034); tham
+   chiếu top-2 được chọn trong một lưới nên so sánh thiên về phía tham chiếu. Chỉ chạy đợt nhiều seed sau khi
+   chốt cấu hình (người dùng nhắc 2026-12-08). Lưu ý: tham chiếu chạy ở commit cũ; test hồi quy xác nhận config
+   cũ cho cùng forward/loss.
+3. Router ReLU trên MNLI (382.7k example, khoảng 35.9k bước, so với khoảng 5.3k bước ở ViHSD): cơ sở exp-059
+   (top-2 full FT, coef 0, LR chung 2e-5; top-1 tương ứng exp-137), độ thưa {0.5, 0.75} × biến thể {a: đúng
+   paper, b: chặn λ ≤ 1}, fallback argmax, seed 42 (exp-144..147, 4 run, khoảng 1 giờ 50 phút mỗi run). Không
+   có biến thể c vì exp-059 đã dùng LR chung cho router. Câu hỏi: với nhiều bước hơn, L1 ở độ thưa 0.5 có hoạt
+   động không, độ thưa có hội tụ, expert có chết, routing có chuyên môn hóa theo lớp (NMI) hay vẫn dồn về
+   một đến hai expert như ViHSD/ViANLI. Một seed nên chỉ là tín hiệu.
+4. Lane `configs/groups/d037`: a0/a1 MNLI ReLU (run-520..523), b0 projection phạm vi moe (run-530..536),
+   b1 phạm vi router (run-540..546).
+   Validation macro F1 để chọn; test chạy sau mỗi run chỉ để báo cáo.
+
+Kiểm chứng cài đặt (2026-12-08, CPU, encoder nhỏ): 7 test mới (không tham số mới khi tắt, khởi tạo giống hệt,
+phương trình hai phạm vi, dropout chỉ khi train, ReLU + projection có gradient, nhóm LR head, config/lane),
+toàn bộ 99 test qua. Chưa smoke GPU.
+
+## D035 — kết quả (2026-12-08)
+
+27/27 run completed, cùng commit `27a8ce9` (chi tiết RESULTS mục 10). Áp quy tắc chọn biến thể ReLU đã đề xuất:
+mọi biến thể đều có ít nhất một expert tải dưới 1% trên ít nhất một dataset, trừ ViHSD 0.5-b (run-461) và
+ViANLI 0.75-b (run-474); không biến thể nào qua quy tắc trên cả hai dataset ở cùng mức độ thưa. Quy tắc vì vậy
+không chọn được biến thể nào; chưa tạo đợt seed ReLU. Router ReLU trong MoE head có xu hướng dồn về một đến hai
+expert (độ thưa 0.5: L1 không hoạt động, hai expert cố định; 0.75: một expert, đôi khi 100%). Top-1 Switch ngang
+top-2 ở full FT, thấp hơn ở frozen, cao hơn ở stage 2 của two-stage khi đã dồn về một expert. Hướng tiếp theo
+(đợt seed ReLU/top-1 nào, nếu có) chờ người dùng và GVHD quyết định.
+
 ## D035 — 2026-12-08: router top-1 kiểu Switch và router ReLU trên MoE head
 
 Người dùng duyệt ngày 2026-12-08, theo góp ý GVHD ngày 2026-12-07: cần kết quả top-1 và chạy thêm router ReLU;

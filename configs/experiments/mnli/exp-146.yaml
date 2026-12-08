@@ -1,0 +1,18 @@
+# D037: router ReLU (điều chỉnh từ ReMoE, như D035) trên dữ liệu lớn MNLI (382k example, khoảng 35.9k bước).
+# Độ thưa mục tiêu 0.75 (khoảng 1 expert), biến thể a: đúng paper (α 1.2, λ₀ 1e-8, không chặn λ), fallback argmax.
+# Khác exp-059 (top-2 full FT, coef 0, LR chung 2e-5 cho encoder/head/router; top-1 tương ứng là exp-137)
+# chỉ ở router (relu thay top-k) và regularizer L1 có cân bằng tải.
+base_config: exp-059.yaml
+experiment_id: exp-146
+model:
+  head:
+    router:
+      selection: relu
+      top_k: null
+      target_sparsity: 0.75
+      zero_fallback: argmax
+routing:
+  balance_loss_coef: 0.0
+  relu_l1:
+    alpha: 1.2
+    lambda_init: 1.0e-08

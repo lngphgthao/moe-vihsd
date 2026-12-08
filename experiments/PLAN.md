@@ -138,6 +138,17 @@ phân tích theo D034.
 Trạng thái 2026-12-07: hoàn tất 40/40 run, cùng commit `3b2c92b`; kết quả ở DECISIONS (D034 — kết quả)
 và RESULTS mục 9.
 
+## D037 — projection trước router; router ReLU trên MNLI (2026-12-08)
+
+1. Commit code + config D037. Smoke trên Kaggle: `python scripts/run_lanes.py --group-set d037 --account A --mode smoke`
+   (tương tự B, C) trước khi chạy full.
+2. Kiểm tra run-520..523, run-530..536 và run-540..546 chưa có trên W&B. Chạy full `--group-set d037`, tài khoản A
+   (lane a0, a1: MNLI ReLU, khoảng 3 giờ 40 phút mỗi lane) và B (lane b0, b1: projection hai phạm vi, đủ ba cách
+   huấn luyện trên ViHSD và ViANLI, seed 42, khoảng 1 giờ 45 phút mỗi lane).
+3. Projection: bảng theo ô (dataset × cách huấn luyện) như RESULTS 10.2, so với top-2 tham chiếu cùng ô, kèm routing. ReLU MNLI: bảng như RESULTS mục 10.1,
+   đối chiếu top-2 exp-059 và top-1 exp-137. Chưa chạy nhiều seed; đợt seed chỉ sau khi chốt cấu hình.
+4. Ghi kết quả vào RESULTS và D037; hướng tiếp theo chờ GVHD.
+
 ## D035 — router top-1 Switch và router ReLU (sau D034)
 
 Thứ tự công việc:
