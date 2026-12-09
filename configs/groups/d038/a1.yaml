@@ -1,0 +1,20 @@
+# D038 lane a1 (tài khoản A, GPU 1): kiểm tra phụ pooling CLS, projection phạm vi moe có input_dropout 0.1, two-stage s1 → s2 cho ViHSD rồi ViANLI. Dải run-570..573. Khoảng 60 phút.
+# Seed 42, screening. Stage 2 nhận best checkpoint của stage 1 cùng cấu hình (init_from). Test chạy sau mỗi run chỉ để báo cáo.
+evaluate_test: true
+runs:
+  - run_id: run-570
+    name: vihsd_cls_s1
+    config: ../../experiments/vihsd/exp-168.yaml
+    seed: 42
+  - run_id: run-571
+    init_from: vihsd_cls_s1
+    config: ../../experiments/vihsd/exp-169.yaml
+    seed: 42
+  - run_id: run-572
+    name: vianli_cls_s1
+    config: ../../experiments/vianli/exp-170.yaml
+    seed: 42
+  - run_id: run-573
+    init_from: vianli_cls_s1
+    config: ../../experiments/vianli/exp-171.yaml
+    seed: 42

@@ -1,5 +1,46 @@
 # Quyết định hiện hành
 
+## D038 — 2026-12-09: projection sát head gốc hơn (dropout đầu vào)
+
+Người dùng yêu cầu 2026-12-09: projection D037 chưa khớp hoàn toàn head phân lớp RoBERTa/PhoBERT, cần chạy lại cho sát head gốc.
+
+Bối cảnh: head gốc là `dropout → Linear(d, d) → tanh → dropout → out_proj` trên CLS. Projection D037 chỉ có
+`Linear → tanh → dropout`, thiếu dropout trước Linear. Dropout sau tanh vẫn có nhưng đứng trước expert (use_residual
+false nên classifier chỉ nhận đầu ra expert), không đứng ngay trước lớp ra. Chưa đổi các khác biệt sau, ghi lại để
+nêu khi báo cáo: pooling của các run D037 là masked mean (head gốc dùng CLS); `classifier_dropout` giữ 0.0 (đã có
+dropout 0.1 sau tanh và trong từng expert, đặt thêm sẽ thành ba lớp dropout trên cùng đường).
+
+Quyết định:
+1. Thêm `model.head.projection.input_dropout` (mặc định 0.0): dropout trên h trước Linear. Mặc định tắt thì không
+   tạo module, state_dict và forward/loss giữ nguyên mọi config D037 trở về trước. Dropout không có tham số nên
+   key checkpoint không đổi. Chỉ áp dụng cho nhánh projection; ở phạm vi `router`, expert vẫn nhận h không dropout.
+2. Chạy lại phạm vi `moe` (bản chính), ViHSD và ViANLI, đủ ba cách huấn luyện, screening seed 42, `input_dropout: 0.1`
+   (7 run, exp-158..164, run-560..566). Mỗi config chỉ khác config D037 phạm vi moe cùng ô ở `input_dropout`;
+   so với D037 moe và top-2 tham chiếu của ô (RESULTS 10.2):
+   | Dataset | Cách huấn luyện | D037 moe | D038 |
+   |---|---|---|---|
+   | ViHSD | frozen | exp-148 | exp-158 |
+   | ViHSD | two-stage s1 / s2 | exp-150 / exp-152 | exp-159 / exp-160 |
+   | ViHSD | full FT | exp-140 | exp-161 |
+   | ViANLI | frozen = s1 / s2 | exp-154 / exp-156 | exp-162 / exp-163 |
+   | ViANLI | full FT | exp-142 | exp-164 |
+   Stage 2 khởi tạo từ stage 1 cùng cấu hình. Không chạy phạm vi `router` (không phải bản sát head gốc).
+3. Lane `configs/groups/d038`: b0 (run-560, 561, 566; khoảng 50 phút), b1 (run-562..565; khoảng 60 phút), tài khoản B.
+   Kiểm tra phụ pooling CLS (tài khoản A): cùng bảng 7 ô nhưng `head.pooling: cls` (exp-165..171, run-567..573),
+   vì head gốc lấy token CLS còn các run D034/D037 dùng masked mean. Lane a0 (run-567 ViHSD full, 568 ViANLI full,
+   569 ViHSD frozen; khoảng 50 phút), lane a1 (run-570..573, two-stage s1 → s2 cho ViHSD rồi ViANLI; khoảng
+   60 phút). Mỗi config chỉ khác config D038 mean pooling cùng ô ở `pooling`; stage 2 CLS khởi tạo từ stage 1 CLS.
+   Chỉ so với head original cùng seed/cách huấn luyện và với bản mean pooling D038; không so với tham chiếu top-2 cũ.
+   Validation macro F1 để chọn; test chạy sau mỗi run chỉ để báo cáo. Chưa chạy nhiều seed; nhiễu giữa seed ở các ô
+   này khoảng 0.02–0.03 F1 (D034, D037), nên một seed chỉ là tín hiệu. Đợt seed (D036) chỉ sau khi chốt cấu hình.
+
+Kiểm chứng cài đặt (2026-12-09, CPU, encoder nhỏ): `tests/test_d038_projection.py` (6 test cấu trúc + 1 test lane):
+tắt thì giống hệt D037 (state_dict, forward ở train và eval), bật không thêm tham số và eval không đổi, dropout chỉ
+khi train, đúng vị trí trước Linear và chỉ ở nhánh projection, kiểm tra giá trị hợp lệ, config model, config/lane.
+Cùng test_d037_projection và test_heads: 18 test qua. Chưa smoke GPU; chưa chạy toàn bộ suite (`test_groups` cần
+`scripts/`).
+Trước khi chạy: kiểm tra run-560..566 chưa có trên W&B, smoke trên Kaggle (`--group-set d038 --account B --mode smoke`).
+
 ## D037 — 2026-12-08: projection sau pooling trước router; router ReLU trên dữ liệu lớn
 
 Góp ý GVHD 2026-12-08 (người dùng chuyển lại): (1) thêm một lớp projection và dropout sau pooling, trước

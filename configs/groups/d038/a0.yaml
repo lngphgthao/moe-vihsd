@@ -1,0 +1,13 @@
+# D038 lane a0 (tài khoản A, GPU 0): kiểm tra phụ pooling CLS, projection phạm vi moe có input_dropout 0.1, ViHSD frozen, ViHSD full FT, ViANLI full FT. Dải run-567, 568, 569. Khoảng 50 phút.
+# Seed 42, screening. Stage 2 nhận best checkpoint của stage 1 cùng cấu hình (init_from). Test chạy sau mỗi run chỉ để báo cáo.
+evaluate_test: true
+runs:
+  - run_id: run-567
+    config: ../../experiments/vihsd/exp-165.yaml
+    seed: 42
+  - run_id: run-568
+    config: ../../experiments/vianli/exp-166.yaml
+    seed: 42
+  - run_id: run-569
+    config: ../../experiments/vihsd/exp-167.yaml
+    seed: 42

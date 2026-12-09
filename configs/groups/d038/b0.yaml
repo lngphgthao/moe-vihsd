@@ -1,0 +1,14 @@
+# D038 lane b0 (tài khoản B, GPU 0): ViHSD frozen, ViHSD full FT, ViANLI full FT. Dải run-560, 561, 566. Khoảng 50 phút.
+# Mỗi config chỉ khác config D037 phạm vi moe cùng ô ở head.projection.input_dropout (0.1). Seed 42, screening.
+# Stage 2 nhận best checkpoint của stage 1 cùng cấu hình (init_from). Test chạy sau mỗi run chỉ để báo cáo.
+evaluate_test: true
+runs:
+  - run_id: run-560
+    config: ../../experiments/vihsd/exp-158.yaml
+    seed: 42
+  - run_id: run-561
+    config: ../../experiments/vihsd/exp-161.yaml
+    seed: 42
+  - run_id: run-566
+    config: ../../experiments/vianli/exp-164.yaml
+    seed: 42

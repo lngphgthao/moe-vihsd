@@ -1,0 +1,21 @@
+# D038 lane b1 (tài khoản B, GPU 1): two-stage s1 → s2 cho ViHSD rồi ViANLI. Dải run-562..565. Khoảng 60 phút.
+# Mỗi config chỉ khác config D037 phạm vi moe cùng ô ở head.projection.input_dropout (0.1). Seed 42, screening.
+# Stage 2 nhận best checkpoint của stage 1 cùng cấu hình (init_from). Test chạy sau mỗi run chỉ để báo cáo.
+evaluate_test: true
+runs:
+  - run_id: run-562
+    name: vihsd_proj_in_s1
+    config: ../../experiments/vihsd/exp-159.yaml
+    seed: 42
+  - run_id: run-563
+    init_from: vihsd_proj_in_s1
+    config: ../../experiments/vihsd/exp-160.yaml
+    seed: 42
+  - run_id: run-564
+    name: vianli_proj_in_s1
+    config: ../../experiments/vianli/exp-162.yaml
+    seed: 42
+  - run_id: run-565
+    init_from: vianli_proj_in_s1
+    config: ../../experiments/vianli/exp-163.yaml
+    seed: 42

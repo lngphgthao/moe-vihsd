@@ -74,6 +74,9 @@ class MoEHead(nn.Module):
     Projection tùy chọn (D037) đặt trước bước 1: ``projection_scope="moe"`` đưa h' = dropout(act(W h))
     vào router, expert, shared expert và residual; ``"router"`` chỉ đưa h' vào router, expert vẫn nhận h.
     ``"none"`` (mặc định) không tạo tham số mới, giữ nguyên hành vi trước D037.
+    ``projection_input_dropout`` (D038, mặc định 0) thêm dropout trên h trước Linear như
+    ``dropout → Linear → tanh → dropout`` của head gốc; không có tham số, chỉ áp dụng cho nhánh projection
+    (nhánh expert của phạm vi ``router`` vẫn nhận h không dropout).
 
     ``aux`` luôn có ``gates`` [B, E] và ``active_mask`` [B, E]. Top-k giữ thêm ``probabilities``,
     ``top_indices``, ``routing_weights`` như trước D035. ReLU trả ``probabilities`` là gate đã
@@ -100,6 +103,7 @@ class MoEHead(nn.Module):
         projection_scope: str = "none",
         projection_activation: str = "tanh",
         projection_dropout: float = 0.1,
+        projection_input_dropout: float = 0.0,
     ) -> None:
         super().__init__()
         self.input_dim = int(input_dim)
@@ -159,6 +163,14 @@ class MoEHead(nn.Module):
         self.input_projection = (None if self.projection_scope == "none" else
                                  build_input_projection(self.input_dim, str(projection_activation).lower(),
                                                         projection_dropout))
+        projection_input_dropout = float(projection_input_dropout)
+        if not 0.0 <= projection_input_dropout < 1.0:
+            raise ValueError("projection input_dropout must be in [0, 1)")
+        if projection_input_dropout > 0 and self.input_projection is None:
+            raise ValueError("projection input_dropout requires projection scope moe or router")
+        # Dropout không có tham số nên không đổi state_dict; None khi tắt để giữ nguyên hành vi D037.
+        self.projection_input_dropout = (nn.Dropout(projection_input_dropout)
+                                         if projection_input_dropout > 0 else None)
         self.last_routing_info: dict[str, Any] = {}
 
     def forward(self, h: torch.Tensor) -> tuple[torch.Tensor, dict[str, Any]]:
@@ -213,7 +225,8 @@ class MoEHead(nn.Module):
         """Trả (input của router, input của expert/shared/residual)."""
         if self.input_projection is None:
             return h, h
-        projected = self.input_projection(h)
+        projected = self.input_projection(h if self.projection_input_dropout is None
+                                          else self.projection_input_dropout(h))
         return (projected, projected) if self.projection_scope == "moe" else (projected, h)
 
     def _classify(self, h: torch.Tensor, moe_output: torch.Tensor) -> torch.Tensor:

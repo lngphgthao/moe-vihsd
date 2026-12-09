@@ -1,0 +1,8 @@
+# D038 (kiểm tra phụ): như exp-160 nhưng pooling CLS thay vì masked mean, để cách lấy đặc trưng khớp head gốc
+# (RobertaClassificationHead lấy token CLS). Cách huấn luyện: two-stage stage 2 (full FT, khởi tạo từ stage 1 CLS). Chỉ so với head original cùng seed/cách huấn luyện và
+# với exp-160 (mean pooling); không so với các tham chiếu top-2 D034/D037 vì chúng dùng mean pooling.
+base_config: exp-160.yaml
+experiment_id: exp-169
+model:
+  head:
+    pooling: cls

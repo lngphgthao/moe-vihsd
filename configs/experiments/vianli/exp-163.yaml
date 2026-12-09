@@ -1,0 +1,9 @@
+# D038: projection phạm vi "moe" sát head gốc hơn D037: thêm dropout 0.1 trên h trước Linear, tức
+# dropout → Linear(768, 768) → tanh → dropout như head phân lớp RoBERTa/PhoBERT. Cách huấn luyện: two-stage stage 2 (full FT, khởi tạo từ stage 1 cùng cấu hình).
+# Khác exp-156 (D037, phạm vi moe) chỉ ở head.projection.input_dropout; tham chiếu top-2 của ô vẫn là tham chiếu D037.
+base_config: exp-156.yaml
+experiment_id: exp-163
+model:
+  head:
+    projection:
+      input_dropout: 0.1
