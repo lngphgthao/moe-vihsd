@@ -1,0 +1,14 @@
+# D039: MNLI full FT với biến thể projection đã chọn ở D038: phạm vi "moe", mean pooling, dropout 0.1 trên h trước Linear,
+# tức dropout → Linear(768, 768) → tanh → dropout như head phân lớp RoBERTa. Router, expert và residual cùng nhận h'.
+# Khác exp-059 (top-2 full FT, coef 0, LR chung 2e-5 cho encoder/head/router) chỉ ở head.projection, nên tham số
+# projection cũng học với LR chung 2e-5 (khác ViHSD/ViANLI, nơi projection theo LR head 1e-4).
+# Tham chiếu top-1 cùng ô là exp-137, ReLU router là exp-144..147. Seed 42, screening một run, khoảng 120 phút.
+base_config: exp-059.yaml
+experiment_id: exp-172
+model:
+  head:
+    projection:
+      scope: moe
+      activation: tanh
+      dropout: 0.1
+      input_dropout: 0.1

@@ -1,0 +1,7 @@
+# D039 lane a0 (tài khoản A, GPU 0): MNLI full FT với projection phạm vi moe + input dropout 0.1 (exp-172), seed 42.
+# Một run, dải run-574. Khoảng 120 phút. Test chạy sau mỗi run chỉ để báo cáo.
+evaluate_test: true
+runs:
+  - run_id: run-574
+    config: ../../experiments/mnli/exp-172.yaml
+    seed: 42

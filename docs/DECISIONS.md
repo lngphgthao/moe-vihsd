@@ -1,5 +1,19 @@
 # Quyết định hiện hành
 
+## D039 — 2026-12-11: biến thể projection D038 trên MNLI và đợt seed ViHSD
+
+Bối cảnh: biến thể projection của D038 (phạm vi moe, mean pooling, `input_dropout` 0.1, top-2) là ứng viên biến thể chính.
+Chưa chạy trên MNLI; trên ViHSD mới có seed 42 (run-561).
+
+Quyết định:
+- exp-172: MNLI full FT, khác exp-059 chỉ ở `head.projection` (như D038). Projection học với LR chung 2e-5 vì exp-059 dùng một LR cho cả encoder, head và router. Seed 42, run-574 (lane a0, khoảng 120 phút).
+- Đợt seed ViHSD full FT với exp-161, seed 43..51, run-575..583 (lane a1, b0, b1, mỗi lane 3 run). Seed 42 dùng lại run-561.
+  Đối chứng head gốc (exp-053) và top-2 (exp-082) lấy từ 10 seed của D034.
+- Đây là chuẩn bị, chưa khóa finalist: danh sách seed và quy trình thống kê chốt ở D036.
+- Chưa tạo đợt seed ViANLI; làm sau khi xem kết quả ViHSD.
+
+Kiểm tra: `load_config` nạp đúng exp-172 và exp-161 (mean pooling, top-2, projection moe + input_dropout 0.1); đường dẫn trong lane D039 đều tồn tại.
+
 ## D038 — 2026-12-09: projection sát head gốc hơn (dropout đầu vào)
 
 Người dùng yêu cầu 2026-12-09: projection D037 chưa khớp hoàn toàn head phân lớp RoBERTa/PhoBERT, cần chạy lại cho sát head gốc.

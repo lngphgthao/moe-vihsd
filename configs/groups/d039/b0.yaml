@@ -1,0 +1,14 @@
+# D039 lane b0 (tài khoản B, GPU 0): đợt seed ViHSD full FT cho biến thể projection D038 (exp-161: phạm vi moe, mean pooling, input dropout 0.1, top-2).
+# Seed 46, 47, 48, dải run-578..580. Seed 42 dùng lại run-561 (D038). Cấu hình đối chứng head gốc (exp-053) và top-2 (exp-082) đã có 10 seed ở D034.
+# Khoảng 35 phút. Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
+evaluate_test: true
+runs:
+  - run_id: run-578
+    config: ../../experiments/vihsd/exp-161.yaml
+    seed: 46
+  - run_id: run-579
+    config: ../../experiments/vihsd/exp-161.yaml
+    seed: 47
+  - run_id: run-580
+    config: ../../experiments/vihsd/exp-161.yaml
+    seed: 48
