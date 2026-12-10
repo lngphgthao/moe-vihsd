@@ -1,18 +1,37 @@
 # Quyết định hiện hành
 
-## D039 — 2026-12-11: biến thể projection D038 trên MNLI và đợt seed ViHSD
+## D039 — 2026-12-11: biến thể projection D038 trên MNLI, SST-2, ANLI và đợt seed
 
-Bối cảnh: biến thể projection của D038 (phạm vi moe, mean pooling, `input_dropout` 0.1, top-2) là ứng viên biến thể chính.
-Chưa chạy trên MNLI; trên ViHSD mới có seed 42 (run-561).
+Bối cảnh: biến thể projection của D038 (phạm vi moe, mean pooling, `input_dropout` 0.1, top-2) là ứng viên biến thể chính. Mới có seed 42 trên ViHSD và ViANLI (D038). Đợt này chạy biến thể trên ba dataset còn lại (MNLI, SST-2, ANLI), bắt đầu đợt nhiều seed cho ViHSD, SST-2 và MNLI, chia cho ba tài khoản (A, B, C), mỗi tài khoản hai GPU, đều về khoảng 7 giờ mỗi phiên.
 
-Quyết định:
-- exp-172: MNLI full FT, khác exp-059 chỉ ở `head.projection` (như D038). Projection học với LR chung 2e-5 vì exp-059 dùng một LR cho cả encoder, head và router. Seed 42, run-574 (lane a0, khoảng 120 phút).
-- Đợt seed ViHSD full FT với exp-161, seed 43..51, run-575..583 (lane a1, b0, b1, mỗi lane 3 run). Seed 42 dùng lại run-561.
-  Đối chứng head gốc (exp-053) và top-2 (exp-082) lấy từ 10 seed của D034.
-- Đây là chuẩn bị, chưa khóa finalist: danh sách seed và quy trình thống kê chốt ở D036.
+Quyết định (chuẩn bị, chưa khóa finalist; danh sách seed và quy trình thống kê chốt ở D036):
+- Screening seed 42:
+  - MNLI: exp-172 (khác exp-059 chỉ ở `head.projection`; projection học với LR chung 2e-5 như phần còn lại của exp-059), run-574.
+  - SST-2: frozen exp-173 (từ exp-067), two-stage stage 1 exp-174 (từ exp-060) và stage 2 exp-175 (từ exp-061, init_from exp-174), full FT exp-176 (từ exp-096), run-584..587.
+  - ANLI: frozen = stage 1 exp-177 (từ exp-066) rồi stage 2 exp-178 (init_from exp-177), run-588..589; full FT exp-179 (từ exp-045), run-590.
+- Đợt seed 43..56 (14 seed; seed 42 dùng lại run cùng ô, tổng 15 seed), full FT, exp-161 (ViHSD, seed 42 là run-561 của D038), exp-176 (SST-2, seed 42 là run-587), exp-172 (MNLI, seed 42 là run-574):
+  - ViHSD seed 43..51 là run-575..583, seed 52..56 là run-591..595.
+  - SST-2 và MNLI: SST-2 seed s là run-(596 + 2(s − 43)), MNLI seed s là run-(597 + 2(s − 43)).
+- Chia lane (thời gian là ước lượng, chưa đo cho cấu hình mới):
+
+| Lane | Nội dung | Khoảng (phút) |
+|---|---|---|
+| a0 (A, GPU 0) | MNLI seed 42, 49, 50; SST-2 seed 53..56 | 420 |
+| a1 (A, GPU 1) | ANLI frozen rồi stage 2; MNLI seed 51, 52 | 415 |
+| b0 (B, GPU 0) | SST-2 bốn run, ANLI full; MNLI seed 53, 54 | 410 |
+| b1 (B, GPU 1) | ViHSD seed 43..56; MNLI seed 55, 56 | 436 |
+| c0 (C, GPU 0) | MNLI seed 43..45; SST-2 seed 43..47 | 435 |
+| c1 (C, GPU 1) | MNLI seed 46..48; SST-2 seed 48..52 | 435 |
+
+  Mốc thời gian: MNLI khoảng 120 phút mỗi run (D037, D032/a0), ViHSD khoảng 14 phút (RESULTS D034), SST-2 full khoảng 15 phút và ANLI full khoảng 75 phút (D032/a1), SST-2 bốn run khoảng 95 phút (D035/c1), ANLI frozen cộng stage 2 khoảng 175 phút (D030/a1, phỏng đoán).
+- Mỗi config SST-2 và ANLI khác cấu hình top-2 tốt nhất theo validation của ô (như D035) chỉ ở `head.projection`; riêng exp-178 khác exp-177 ở freeze_backbone và recipe stage 2.
+- ANLI stage 2: lưới D028–D035 chưa có top-2 stage 2 cho ANLI, nên exp-178 không có tham chiếu top-2 cùng ô. Recipe stage 2 theo SST-2 exp-061 (3 epoch, LR encoder 2e-5, head/router 3e-5); chỉ so được với frozen và full FT của chính biến thể.
+- Tham số projection học với LR head của ô: 1e-3 (SST-2 frozen, ANLI frozen), 3e-4 (SST-2 stage 1), 3e-5 (stage 2) và 1e-4 (full FT), khác 1e-4 ở ViHSD/ViANLI.
+- Tham chiếu SST-2/ANLI: top-2 và top-1 Switch ở RESULTS mục 10.2 (SST-2 frozen 0.9383, s1 0.9026, s2 0.9528, full 0.9529; ANLI frozen 0.3443, full 0.4965).
+- Đối chứng nhiều seed: head gốc (exp-053) và top-2 (exp-082) của ViHSD chỉ có seed 42..51 (D034), nên seed 52..56 chưa có đối chứng cùng seed; SST-2 và MNLI chưa có đối chứng nhiều seed (chỉ seed 42), nên đợt seed của hai dataset này chỉ cho độ phân tán của biến thể projection trừ khi chạy thêm đối chứng.
 - Chưa tạo đợt seed ViANLI; làm sau khi xem kết quả ViHSD.
 
-Kiểm tra: `load_config` nạp đúng exp-172 và exp-161 (mean pooling, top-2, projection moe + input_dropout 0.1); đường dẫn trong lane D039 đều tồn tại.
+Kiểm tra: `load_config` nạp đúng exp-172, exp-161 và exp-173..179; so với config nền chỉ khác ở `head.projection` (trừ exp-178); mọi đường dẫn trong lane D039 tồn tại; run-574..623 mỗi ID xuất hiện đúng một lần trong sáu lane, và mỗi `init_from` đứng sau stage 1 cùng tên trong cùng lane.
 
 ## D038 — 2026-12-09: projection sát head gốc hơn (dropout đầu vào)
 

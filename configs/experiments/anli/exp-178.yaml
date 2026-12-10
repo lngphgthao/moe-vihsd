@@ -1,0 +1,19 @@
+# D039: ANLI, biến thể projection D038, two-stage stage 2: full FT từ best checkpoint exp-177 (init_from).
+# Chưa có config top-2 stage 2 cho ANLI (lưới D028–D035 chỉ có frozen và full FT), nên không có tham chiếu top-2 cùng ô;
+# recipe stage 2 lấy từ SST-2 exp-061/exp-049 (3 epoch, LR encoder 2e-5, head/router 3e-5). Khác exp-177 ở freeze_backbone và training.
+# initial_checkpoint do group runner điền từ stage 1 (init_from).
+base_config: exp-177.yaml
+experiment_id: exp-178
+model:
+  freeze_backbone: false
+  head:
+    projection:
+      scope: moe
+      activation: tanh
+      dropout: 0.1
+      input_dropout: 0.1
+training:
+  epochs: 3
+  learning_rate: 2.0e-05
+  head_learning_rate: 3.0e-05
+  router_learning_rate: 3.0e-05

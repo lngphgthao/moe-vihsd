@@ -1,14 +1,28 @@
-# D039 lane b0 (tài khoản B, GPU 0): đợt seed ViHSD full FT cho biến thể projection D038 (exp-161: phạm vi moe, mean pooling, input dropout 0.1, top-2).
-# Seed 46, 47, 48, dải run-578..580. Seed 42 dùng lại run-561 (D038). Cấu hình đối chứng head gốc (exp-053) và top-2 (exp-082) đã có 10 seed ở D034.
-# Khoảng 35 phút. Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
+# D039 lane b0 (tài khoản B, GPU 0): SST-2 với biến thể projection D038, ba cách huấn luyện (frozen, two-stage s1 → s2, full FT) và ANLI full FT, seed 42, screening; rồi MNLI full FT (exp-172) seed 53, 54.
+# Stage 2 nhận best checkpoint của stage 1 projection (init_from). SST-2 bốn run cộng ANLI full khoảng 170 phút (mốc D035/c1); cả lane khoảng 410 phút.
+# Test chạy sau mỗi run chỉ để báo cáo.
 evaluate_test: true
 runs:
-  - run_id: run-578
-    config: ../../experiments/vihsd/exp-161.yaml
-    seed: 46
-  - run_id: run-579
-    config: ../../experiments/vihsd/exp-161.yaml
-    seed: 47
-  - run_id: run-580
-    config: ../../experiments/vihsd/exp-161.yaml
-    seed: 48
+  - run_id: run-584
+    config: ../../experiments/sst2/exp-173.yaml
+    seed: 42
+  - run_id: run-585
+    name: sst2_proj_s1
+    config: ../../experiments/sst2/exp-174.yaml
+    seed: 42
+  - run_id: run-586
+    init_from: sst2_proj_s1
+    config: ../../experiments/sst2/exp-175.yaml
+    seed: 42
+  - run_id: run-587
+    config: ../../experiments/sst2/exp-176.yaml
+    seed: 42
+  - run_id: run-590
+    config: ../../experiments/anli/exp-179.yaml
+    seed: 42
+  - run_id: run-617
+    config: ../../experiments/mnli/exp-172.yaml
+    seed: 53
+  - run_id: run-619
+    config: ../../experiments/mnli/exp-172.yaml
+    seed: 54

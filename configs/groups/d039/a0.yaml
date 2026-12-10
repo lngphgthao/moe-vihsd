@@ -1,7 +1,26 @@
-# D039 lane a0 (tài khoản A, GPU 0): MNLI full FT với projection phạm vi moe + input dropout 0.1 (exp-172), seed 42.
-# Một run, dải run-574. Khoảng 120 phút. Test chạy sau mỗi run chỉ để báo cáo.
+# D039 lane a0 (tài khoản A, GPU 0): MNLI full FT với biến thể projection D038 (exp-172) seed 42, 49, 50; rồi SST-2 full FT (exp-176) seed 53..56.
+# Seed 42 là screening; các seed còn lại thuộc đợt nhiều seed. MNLI khoảng 120 phút mỗi run, SST-2 khoảng 15 phút (chưa đo); cả lane khoảng 420 phút.
+# Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
 evaluate_test: true
 runs:
   - run_id: run-574
     config: ../../experiments/mnli/exp-172.yaml
     seed: 42
+  - run_id: run-609
+    config: ../../experiments/mnli/exp-172.yaml
+    seed: 49
+  - run_id: run-611
+    config: ../../experiments/mnli/exp-172.yaml
+    seed: 50
+  - run_id: run-616
+    config: ../../experiments/sst2/exp-176.yaml
+    seed: 53
+  - run_id: run-618
+    config: ../../experiments/sst2/exp-176.yaml
+    seed: 54
+  - run_id: run-620
+    config: ../../experiments/sst2/exp-176.yaml
+    seed: 55
+  - run_id: run-622
+    config: ../../experiments/sst2/exp-176.yaml
+    seed: 56

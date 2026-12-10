@@ -1,0 +1,13 @@
+# D039: biến thể projection của D038 (phạm vi "moe", mean pooling, dropout 0.1 trên h trước Linear, tức dropout → Linear(768, 768) → tanh → dropout,
+# như head phân lớp RoBERTa) trên SST-2, two-stage stage 2. Khác exp-061 (top-2, recipe stage 2: 3 epoch, LR 2e-5, head/router 3e-5) ở head.projection. Tham số projection học với LR head của ô.
+# Tham chiếu top-2 của ô: exp-061 (run-211, val 0.9528 / test 0.9587); top-1 Switch: exp-134.
+# initial_checkpoint do group runner điền từ best checkpoint của stage 1 projection (exp-174) qua init_from.
+base_config: exp-061.yaml
+experiment_id: exp-175
+model:
+  head:
+    projection:
+      scope: moe
+      activation: tanh
+      dropout: 0.1
+      input_dropout: 0.1

@@ -1,0 +1,29 @@
+# D039 lane c1 (tài khoản C, GPU 1): đợt seed full FT cho biến thể projection D038: MNLI (exp-172) seed 46..48, rồi SST-2 (exp-176) seed 48..52.
+# Chưa có đối chứng head gốc/top-2 nhiều seed cho SST-2 và MNLI (chỉ có seed 42). Cả lane khoảng 435 phút (MNLI 120 phút mỗi run, SST-2 khoảng 15 phút, chưa đo).
+# Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
+evaluate_test: true
+runs:
+  - run_id: run-603
+    config: ../../experiments/mnli/exp-172.yaml
+    seed: 46
+  - run_id: run-605
+    config: ../../experiments/mnli/exp-172.yaml
+    seed: 47
+  - run_id: run-607
+    config: ../../experiments/mnli/exp-172.yaml
+    seed: 48
+  - run_id: run-606
+    config: ../../experiments/sst2/exp-176.yaml
+    seed: 48
+  - run_id: run-608
+    config: ../../experiments/sst2/exp-176.yaml
+    seed: 49
+  - run_id: run-610
+    config: ../../experiments/sst2/exp-176.yaml
+    seed: 50
+  - run_id: run-612
+    config: ../../experiments/sst2/exp-176.yaml
+    seed: 51
+  - run_id: run-614
+    config: ../../experiments/sst2/exp-176.yaml
+    seed: 52

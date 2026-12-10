@@ -1,0 +1,12 @@
+# D039: biến thể projection của D038 (phạm vi "moe", mean pooling, dropout 0.1 trên h trước Linear, tức dropout → Linear(768, 768) → tanh → dropout,
+# như head phân lớp RoBERTa) trên ANLI, full FT. Khác exp-045 (top-2, coef 0, LR head 1e-4 / router 3e-5) ở head.projection. Tham số projection học với LR head của ô.
+# Tham chiếu top-2 của ô: exp-045 (run-150, val 0.4965 / test 0.4906); top-1 Switch: exp-139.
+base_config: exp-045.yaml
+experiment_id: exp-179
+model:
+  head:
+    projection:
+      scope: moe
+      activation: tanh
+      dropout: 0.1
+      input_dropout: 0.1

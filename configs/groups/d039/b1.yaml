@@ -1,8 +1,26 @@
-# D039 lane b1 (tài khoản B, GPU 1): đợt seed ViHSD full FT cho biến thể projection D038 (exp-161: phạm vi moe, mean pooling, input dropout 0.1, top-2).
-# Seed 49, 50, 51, dải run-581..583. Seed 42 dùng lại run-561 (D038). Cấu hình đối chứng head gốc (exp-053) và top-2 (exp-082) đã có 10 seed ở D034.
-# Khoảng 35 phút. Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
+# D039 lane b1 (tài khoản B, GPU 1): đợt seed ViHSD full FT cho biến thể projection D038 (exp-161) seed 43..56; rồi MNLI full FT (exp-172) seed 55, 56.
+# Seed 42 của ViHSD dùng lại run-561 (D038). Đối chứng head gốc (exp-053) và top-2 (exp-082) chỉ có seed 42..51 (D034); seed 52..56 chưa có đối chứng cùng seed.
+# ViHSD khoảng 14 phút mỗi run (RESULTS D034), cả lane khoảng 436 phút. Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
 evaluate_test: true
 runs:
+  - run_id: run-575
+    config: ../../experiments/vihsd/exp-161.yaml
+    seed: 43
+  - run_id: run-576
+    config: ../../experiments/vihsd/exp-161.yaml
+    seed: 44
+  - run_id: run-577
+    config: ../../experiments/vihsd/exp-161.yaml
+    seed: 45
+  - run_id: run-578
+    config: ../../experiments/vihsd/exp-161.yaml
+    seed: 46
+  - run_id: run-579
+    config: ../../experiments/vihsd/exp-161.yaml
+    seed: 47
+  - run_id: run-580
+    config: ../../experiments/vihsd/exp-161.yaml
+    seed: 48
   - run_id: run-581
     config: ../../experiments/vihsd/exp-161.yaml
     seed: 49
@@ -12,3 +30,24 @@ runs:
   - run_id: run-583
     config: ../../experiments/vihsd/exp-161.yaml
     seed: 51
+  - run_id: run-591
+    config: ../../experiments/vihsd/exp-161.yaml
+    seed: 52
+  - run_id: run-592
+    config: ../../experiments/vihsd/exp-161.yaml
+    seed: 53
+  - run_id: run-593
+    config: ../../experiments/vihsd/exp-161.yaml
+    seed: 54
+  - run_id: run-594
+    config: ../../experiments/vihsd/exp-161.yaml
+    seed: 55
+  - run_id: run-595
+    config: ../../experiments/vihsd/exp-161.yaml
+    seed: 56
+  - run_id: run-621
+    config: ../../experiments/mnli/exp-172.yaml
+    seed: 55
+  - run_id: run-623
+    config: ../../experiments/mnli/exp-172.yaml
+    seed: 56
