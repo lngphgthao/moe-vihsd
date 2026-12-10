@@ -2,7 +2,7 @@
 
 ## D039 — 2026-12-11: biến thể projection D038 trên MNLI, SST-2, ANLI và đợt seed
 
-Bối cảnh: biến thể projection của D038 (phạm vi moe, mean pooling, `input_dropout` 0.1, top-2) là ứng viên biến thể chính. Mới có seed 42 trên ViHSD và ViANLI (D038). Đợt này chạy biến thể trên ba dataset còn lại (MNLI, SST-2, ANLI), bắt đầu đợt nhiều seed cho ViHSD, SST-2 và MNLI, chia cho ba tài khoản (A, B, C), mỗi tài khoản hai GPU, đều về khoảng 7 giờ mỗi phiên.
+Bối cảnh: biến thể projection của D038 (phạm vi moe, mean pooling, `input_dropout` 0.1, top-2) là ứng viên biến thể chính. Mới có seed 42 trên ViHSD và ViANLI (D038). Đợt này chạy biến thể trên ba dataset còn lại (MNLI, SST-2, ANLI), bắt đầu đợt nhiều seed cho ViHSD, SST-2 và MNLI, chia cho ba tài khoản (A, B, C), mỗi tài khoản hai GPU, đều dưới khoảng 7.5 giờ mỗi phiên.
 
 Quyết định (chuẩn bị, chưa khóa finalist; danh sách seed và quy trình thống kê chốt ở D036):
 - Screening seed 42:
@@ -12,18 +12,18 @@ Quyết định (chuẩn bị, chưa khóa finalist; danh sách seed và quy tr�
 - Đợt seed 43..56 (14 seed; seed 42 dùng lại run cùng ô, tổng 15 seed), full FT, exp-161 (ViHSD, seed 42 là run-561 của D038), exp-176 (SST-2, seed 42 là run-587), exp-172 (MNLI, seed 42 là run-574):
   - ViHSD seed 43..51 là run-575..583, seed 52..56 là run-591..595.
   - SST-2 và MNLI: SST-2 seed s là run-(596 + 2(s − 43)), MNLI seed s là run-(597 + 2(s − 43)).
-- Chia lane (thời gian là ước lượng, chưa đo cho cấu hình mới):
+- Chia lane, giờ ước lượng từ bench trên Kaggle (`scripts/estimate_lanes.py --lanes ...`, tốc độ train trung bình theo experiment; thiên về chậm vì gồm warm-up):
 
-| Lane | Nội dung | Khoảng (phút) |
+| Lane | Nội dung | Giờ (bench) |
 |---|---|---|
-| a0 (A, GPU 0) | MNLI seed 42, 49, 50; SST-2 seed 53..56 | 420 |
-| a1 (A, GPU 1) | ANLI frozen rồi stage 2; MNLI seed 51, 52 | 415 |
-| b0 (B, GPU 0) | SST-2 bốn run, ANLI full; MNLI seed 53, 54 | 410 |
-| b1 (B, GPU 1) | ViHSD seed 43..56; MNLI seed 55, 56 | 436 |
-| c0 (C, GPU 0) | MNLI seed 43..45; SST-2 seed 43..47 | 435 |
-| c1 (C, GPU 1) | MNLI seed 46..48; SST-2 seed 48..52 | 435 |
+| a0 (A, GPU 0) | MNLI seed 42, 49, 50; SST-2 seed 53..56 | 6.5 |
+| a1 (A, GPU 1) | ANLI frozen rồi stage 2; MNLI seed 51, 52 | 7.2 |
+| b0 (B, GPU 0) | SST-2 bốn run, ANLI full; MNLI seed 53, 54 | 7.4 |
+| b1 (B, GPU 1) | ViHSD seed 43..56; MNLI seed 55, 56 | chưa bench (ước lượng khoảng 7.2) |
+| c0 (C, GPU 0) | MNLI seed 43..45; SST-2 seed 43..47 | 6.7 |
+| c1 (C, GPU 1) | MNLI seed 46..48; SST-2 seed 48..52 | 6.7 |
 
-  Mốc thời gian: MNLI khoảng 120 phút mỗi run (D037, D032/a0), ViHSD khoảng 14 phút (RESULTS D034), SST-2 full khoảng 15 phút và ANLI full khoảng 75 phút (D032/a1), SST-2 bốn run khoảng 95 phút (D035/c1), ANLI frozen cộng stage 2 khoảng 175 phút (D030/a1, phỏng đoán).
+  Bench cho MNLI khoảng 1.9 giờ mỗi run (170–180 ví dụ/giây), SST-2 full khoảng 0.2 giờ, ANLI frozen 2.5 giờ và stage 2 1.0 giờ, ANLI full 1.1 giờ, SST-2 frozen/s1/s2 là 1.8/0.4/0.2 giờ. ViHSD khoảng 14 phút mỗi run theo RESULTS D034 (chưa bench trong D039). Cả sáu lane dưới 7.5 giờ, budget 11.5 giờ. Bảng bench lần đầu báo "c1 vượt budget" do `estimate_lanes.py` gán mọi run của exp-172/exp-176 cho lane cuối; đã sửa để cộng theo từng lane (`lane_entries`, thêm `--lanes`) và thêm `tests/test_estimate_lanes.py`.
 - Mỗi config SST-2 và ANLI khác cấu hình top-2 tốt nhất theo validation của ô (như D035) chỉ ở `head.projection`; riêng exp-178 khác exp-177 ở freeze_backbone và recipe stage 2.
 - ANLI stage 2: lưới D028–D035 chưa có top-2 stage 2 cho ANLI, nên exp-178 không có tham chiếu top-2 cùng ô. Recipe stage 2 theo SST-2 exp-061 (3 epoch, LR encoder 2e-5, head/router 3e-5); chỉ so được với frozen và full FT của chính biến thể.
 - Tham số projection học với LR head của ô: 1e-3 (SST-2 frozen, ANLI frozen), 3e-4 (SST-2 stage 1), 3e-5 (stage 2) và 1e-4 (full FT), khác 1e-4 ở ViHSD/ViANLI.
