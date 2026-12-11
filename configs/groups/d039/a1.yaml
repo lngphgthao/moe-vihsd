@@ -1,6 +1,7 @@
 # D039 lane a1 (tài khoản A, GPU 1): ANLI với biến thể projection D038, frozen (= stage 1) rồi two-stage stage 2 (seed 42, screening); rồi MNLI full FT (exp-172) seed 51, 52.
-# Stage 2 nhận best checkpoint của stage 1 projection (init_from). ANLI frozen cộng stage 2 chưa đo, ước lượng khoảng 175 phút; cả lane khoảng 415 phút.
+# Stage 2 nhận best checkpoint của stage 1 projection (init_from). ANLI frozen cộng stage 2 chưa đo, ước lượng khoảng 175 phút; cả lane khoảng 580 phút (con số cũ, gồm đợt seed ANLI/ViANLI đã chuyển sang D040 và D041).
 # Test chạy sau mỗi run chỉ để báo cáo.
+# Đợt seed ANLI và ViANLI (run-624..651) đã chuyển sang D040 và D041; không chạy lại ở đây.
 evaluate_test: true
 runs:
   - run_id: run-588

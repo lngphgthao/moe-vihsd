@@ -1,0 +1,47 @@
+# D040 lane a0 (tài khoản A, GPU 0): đợt seed frozen ViHSD, nhánh projection (exp-158), seed 43..56; seed 42 là run-560 (D038).
+# Khoảng 0.42 giờ mỗi run (D031, ViHSD frozen 50 epoch), cả lane khoảng 5.9 giờ. Hết giờ thì bỏ các seed lớn nhất ở cuối lane.
+# Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
+evaluate_test: true
+runs:
+  - run_id: run-652
+    config: ../../experiments/vihsd/exp-158.yaml
+    seed: 43
+  - run_id: run-653
+    config: ../../experiments/vihsd/exp-158.yaml
+    seed: 44
+  - run_id: run-654
+    config: ../../experiments/vihsd/exp-158.yaml
+    seed: 45
+  - run_id: run-655
+    config: ../../experiments/vihsd/exp-158.yaml
+    seed: 46
+  - run_id: run-656
+    config: ../../experiments/vihsd/exp-158.yaml
+    seed: 47
+  - run_id: run-657
+    config: ../../experiments/vihsd/exp-158.yaml
+    seed: 48
+  - run_id: run-658
+    config: ../../experiments/vihsd/exp-158.yaml
+    seed: 49
+  - run_id: run-659
+    config: ../../experiments/vihsd/exp-158.yaml
+    seed: 50
+  - run_id: run-660
+    config: ../../experiments/vihsd/exp-158.yaml
+    seed: 51
+  - run_id: run-661
+    config: ../../experiments/vihsd/exp-158.yaml
+    seed: 52
+  - run_id: run-662
+    config: ../../experiments/vihsd/exp-158.yaml
+    seed: 53
+  - run_id: run-663
+    config: ../../experiments/vihsd/exp-158.yaml
+    seed: 54
+  - run_id: run-664
+    config: ../../experiments/vihsd/exp-158.yaml
+    seed: 55
+  - run_id: run-665
+    config: ../../experiments/vihsd/exp-158.yaml
+    seed: 56

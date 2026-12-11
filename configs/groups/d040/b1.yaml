@@ -1,0 +1,20 @@
+# D040 lane b1 (tài khoản B, GPU 1): đợt seed ANLI full FT biến thể projection (exp-179) seed 48..52, khoảng 1.05 giờ mỗi run, cả lane khoảng 5.3 giờ.
+# Run ID theo công thức D039 (run-(624 + 2(s − 43))).
+# Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
+evaluate_test: true
+runs:
+  - run_id: run-634
+    config: ../../experiments/anli/exp-179.yaml
+    seed: 48
+  - run_id: run-636
+    config: ../../experiments/anli/exp-179.yaml
+    seed: 49
+  - run_id: run-638
+    config: ../../experiments/anli/exp-179.yaml
+    seed: 50
+  - run_id: run-640
+    config: ../../experiments/anli/exp-179.yaml
+    seed: 51
+  - run_id: run-642
+    config: ../../experiments/anli/exp-179.yaml
+    seed: 52

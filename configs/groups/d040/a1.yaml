@@ -1,0 +1,47 @@
+# D040 lane a1 (tài khoản A, GPU 1): đợt seed frozen ViHSD, head gốc LR 1e-3 (exp-077, chọn theo validation seed 42 ở D031: 0.5566 so với 0.4925 của exp-076), seed 43..56; seed 42 là run-261.
+# Khoảng 0.4 giờ mỗi run (D031), cả lane khoảng 5.9 giờ.
+# Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
+evaluate_test: true
+runs:
+  - run_id: run-666
+    config: ../../experiments/vihsd/exp-077.yaml
+    seed: 43
+  - run_id: run-667
+    config: ../../experiments/vihsd/exp-077.yaml
+    seed: 44
+  - run_id: run-668
+    config: ../../experiments/vihsd/exp-077.yaml
+    seed: 45
+  - run_id: run-669
+    config: ../../experiments/vihsd/exp-077.yaml
+    seed: 46
+  - run_id: run-670
+    config: ../../experiments/vihsd/exp-077.yaml
+    seed: 47
+  - run_id: run-671
+    config: ../../experiments/vihsd/exp-077.yaml
+    seed: 48
+  - run_id: run-672
+    config: ../../experiments/vihsd/exp-077.yaml
+    seed: 49
+  - run_id: run-673
+    config: ../../experiments/vihsd/exp-077.yaml
+    seed: 50
+  - run_id: run-674
+    config: ../../experiments/vihsd/exp-077.yaml
+    seed: 51
+  - run_id: run-675
+    config: ../../experiments/vihsd/exp-077.yaml
+    seed: 52
+  - run_id: run-676
+    config: ../../experiments/vihsd/exp-077.yaml
+    seed: 53
+  - run_id: run-677
+    config: ../../experiments/vihsd/exp-077.yaml
+    seed: 54
+  - run_id: run-678
+    config: ../../experiments/vihsd/exp-077.yaml
+    seed: 55
+  - run_id: run-679
+    config: ../../experiments/vihsd/exp-077.yaml
+    seed: 56

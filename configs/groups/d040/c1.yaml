@@ -1,0 +1,84 @@
+# D040 lane c1 (tài khoản C, GPU 1): SST-2 full FT head gốc (exp-064, LR head 1e-4 khớp exp-176) seed 42..56; rồi ViANLI full FT head gốc (exp-050) seed 52..56; rồi ViANLI full FT projection (exp-164) seed 43..48.
+# SST-2 khoảng 0.23 giờ mỗi run, ViANLI chưa bench (ước 0.2 giờ); cả lane khoảng 5.6 giờ. Hết giờ thì bỏ seed lớn nhất ở cuối lane (ViANLI).
+# ViANLI exp-164 seed 51..56 và các đợt còn lại chuyển sang ngày hôm sau.
+# Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
+evaluate_test: true
+runs:
+  - run_id: run-685
+    config: ../../experiments/sst2/exp-064.yaml
+    seed: 42
+  - run_id: run-686
+    config: ../../experiments/sst2/exp-064.yaml
+    seed: 43
+  - run_id: run-687
+    config: ../../experiments/sst2/exp-064.yaml
+    seed: 44
+  - run_id: run-688
+    config: ../../experiments/sst2/exp-064.yaml
+    seed: 45
+  - run_id: run-689
+    config: ../../experiments/sst2/exp-064.yaml
+    seed: 46
+  - run_id: run-690
+    config: ../../experiments/sst2/exp-064.yaml
+    seed: 47
+  - run_id: run-691
+    config: ../../experiments/sst2/exp-064.yaml
+    seed: 48
+  - run_id: run-692
+    config: ../../experiments/sst2/exp-064.yaml
+    seed: 49
+  - run_id: run-693
+    config: ../../experiments/sst2/exp-064.yaml
+    seed: 50
+  - run_id: run-694
+    config: ../../experiments/sst2/exp-064.yaml
+    seed: 51
+  - run_id: run-695
+    config: ../../experiments/sst2/exp-064.yaml
+    seed: 52
+  - run_id: run-696
+    config: ../../experiments/sst2/exp-064.yaml
+    seed: 53
+  - run_id: run-697
+    config: ../../experiments/sst2/exp-064.yaml
+    seed: 54
+  - run_id: run-698
+    config: ../../experiments/sst2/exp-064.yaml
+    seed: 55
+  - run_id: run-699
+    config: ../../experiments/sst2/exp-064.yaml
+    seed: 56
+  - run_id: run-700
+    config: ../../experiments/vianli/exp-050.yaml
+    seed: 52
+  - run_id: run-701
+    config: ../../experiments/vianli/exp-050.yaml
+    seed: 53
+  - run_id: run-702
+    config: ../../experiments/vianli/exp-050.yaml
+    seed: 54
+  - run_id: run-703
+    config: ../../experiments/vianli/exp-050.yaml
+    seed: 55
+  - run_id: run-704
+    config: ../../experiments/vianli/exp-050.yaml
+    seed: 56
+  - run_id: run-625
+    config: ../../experiments/vianli/exp-164.yaml
+    seed: 43
+  - run_id: run-627
+    config: ../../experiments/vianli/exp-164.yaml
+    seed: 44
+  - run_id: run-629
+    config: ../../experiments/vianli/exp-164.yaml
+    seed: 45
+  - run_id: run-631
+    config: ../../experiments/vianli/exp-164.yaml
+    seed: 46
+  - run_id: run-633
+    config: ../../experiments/vianli/exp-164.yaml
+    seed: 47
+  - run_id: run-635
+    config: ../../experiments/vianli/exp-164.yaml
+    seed: 48

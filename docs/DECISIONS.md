@@ -1,8 +1,50 @@
 # Quyết định hiện hành
 
+## D041 — 2026-12-11: phiên thứ hai của mỗi tài khoản (đối chứng head gốc ANLI, MNLI và ViANLI projection còn lại)
+
+Bối cảnh: quota tính theo từng phiên chạy song song; hai GPU trong một phiên tính một phiên. D040 dùng một phiên mỗi tài khoản (khoảng 17.5 giờ quota trong 51 giờ); phiên thứ hai chạy cùng lúc tới trước 23:59, mỗi phiên vẫn hai lane cân nhau để không GPU nào rảnh. Quota A còn khoảng 4.1 giờ sau phiên D040 nên phiên thứ hai của A ngắn (hai run MNLI mỗi lane); B và C đủ quota cho phiên khoảng 5.5 giờ.
+
+Quyết định: lane `configs/groups/d041/{a0,a1,b0,b1,c0,c1}.yaml`, chạy bằng `--group-set d041 --account <A|B|C>`, một phiên mỗi tài khoản, cùng lúc với phiên D040.
+
+| Lane | Nội dung | Giờ ước |
+|---|---|---|
+| a0 (A, GPU 0) | MNLI head gốc exp-041 seed 46, 47 | 3.7 |
+| a1 (A, GPU 1) | MNLI head gốc exp-041 seed 48, 49 | 3.7 |
+| b0 (B, GPU 0) | ANLI head gốc exp-044 seed 43..47 | 5.3 |
+| b1 (B, GPU 1) | ANLI head gốc exp-044 seed 48..52 | 5.3 |
+| c0 (C, GPU 0) | ANLI head gốc exp-044 seed 53..56; ViANLI projection exp-164 seed 51..56 | 5.4 |
+| c1 (C, GPU 1) | MNLI head gốc exp-041 seed 43, 44, 45 | 5.6 |
+
+Run ID: ANLI head gốc run-705..718 (seed 43..56), MNLI head gốc run-719..725 (seed 43..49), ViANLI projection theo công thức D039 (run-641..651 cho seed 51..56). Sau D041, ANLI đủ cặp (projection D040, head gốc D041). Để sau: MNLI head gốc seed 50..56 (7 run, khoảng 13 giờ) và ViANLI frozen (28 run, đang hoãn vì gần mức đoán ngẫu nhiên, D040). exp-041 chọn vì LR chung 2e-5 khớp exp-172; nếu muốn đối chứng LR head 1e-4 thì dùng exp-058 và phải chạy lại cả seed 42. Quota A hụt thì bỏ run thứ hai mỗi lane a0, a1.
+
+## D040 — 2026-12-11: đợt seed còn lại, chia theo quota trong ngày (frozen và đối chứng head gốc)
+
+Bối cảnh: D039 chạy đợt seed 15 seed (42..56) cho biến thể projection; ViHSD, SST-2 và MNLI đã đủ, ANLI (exp-179) và ViANLI (exp-164) chưa chạy vì các lane D039 chạy trước khi thêm hai dataset này. Tracker chỉ có đối chứng head gốc cùng seed cho ViHSD và ViANLI ở seed 42..51 (D034). Ba tài khoản còn 10, 18 và 23 giờ quota; hôm nay còn khoảng 6 giờ tới 23:59, phần còn lại để sau khi quota reset. Quota tính theo từng phiên, hai GPU trong một phiên tính một phiên, nên mỗi tài khoản chạy một phiên hai lane và cân hai lane cùng độ dài để không có GPU rảnh.
+
+Quyết định:
+- Top-2 gốc (không projection) không còn là nhánh so sánh; biến thể projection là biến thể chính của top-2. Đối chứng nhiều seed chỉ còn head gốc. exp-082 và exp-084 seed 52..56 bỏ.
+- Frozen chạy nhiều seed cho ViHSD, cả nhánh projection (exp-158) lẫn head gốc, seed 43..56 (seed 42 dùng lại). LR head của head gốc chọn theo validation seed 42 (D031, run-260/261): exp-077 (LR 1e-3, val 0.5566, test 0.5344) hơn exp-076 (LR 1e-4, val 0.4925, test 0.4800). ViANLI frozen (exp-162 với exp-079/080) hoãn: mọi cấu hình đều gần mức đoán ngẫu nhiên (val 0.351..0.361 so với 0.333). Với head gốc ViANLI hai LR hòa (exp-079 0.3512, exp-080 0.3517); nếu chạy sẽ dùng exp-080 theo quy tắc validation cao hơn, ghi rõ là hòa.
+- Đối chứng head gốc full FT cần seed: ViHSD exp-053 seed 52..56, ViANLI exp-050 seed 52..56, SST-2 exp-064 seed 42..56 (LR head 1e-4 khớp exp-176). Để sau: MNLI exp-041 seed 43..56 (LR chung 2e-5 khớp exp-172, khoảng 1.85 giờ mỗi run) và ANLI exp-044 seed 43..56 (khoảng 1.05 giờ mỗi run).
+- Chọn exp-064 và exp-041 là suy luận từ LR của exp-176 và exp-172; exp-059, exp-064 và exp-096 hiện là planned trong tracker, cần đối chiếu lại.
+
+Lane `configs/groups/d040/{a0,a1,b0,b1,c0,c1}.yaml`, một phiên mỗi tài khoản:
+
+| Lane | Nội dung | Giờ ước |
+|---|---|---|
+| a0 (A, GPU 0) | ViHSD frozen projection exp-158 seed 43..56 | 5.9 |
+| a1 (A, GPU 1) | ViHSD frozen head gốc exp-077 seed 43..56 | 5.9 |
+| b0 (B, GPU 0) | ANLI exp-179 seed 43..47 | 5.3 |
+| b1 (B, GPU 1) | ANLI exp-179 seed 48..52 | 5.3 |
+| c0 (C, GPU 0) | ANLI exp-179 seed 53..56; ViHSD exp-053 seed 52..56; ViANLI exp-164 seed 49, 50 | 5.8 |
+| c1 (C, GPU 1) | SST-2 exp-064 seed 42..56; ViANLI exp-050 seed 52..56; ViANLI exp-164 seed 43..48 | 5.6 |
+
+Run ID: ANLI và ViANLI giữ công thức D039 (ANLI run-(624 + 2(s − 43)), ViANLI run-(625 + 2(s − 43))); các run mới là run-652..704 (a0 652..665, a1 666..679, c0 ViHSD head gốc 680..684, c1 SST-2 685..699, c1 ViANLI head gốc 700..704). Các run ANLI seed 43..56 và ViANLI seed 43..50 trong lane D039 chuyển sang D040; không chạy lại lane D039. ViANLI exp-164 seed 51..56 (run-641..651 theo công thức) và đối chứng ANLI/MNLI đã có lane ở D041; ViANLI frozen vẫn hoãn.
+Chưa bench ViANLI full FT (ước 0.2 giờ mỗi run); nếu lane quá giờ thì bỏ các seed lớn nhất ở cuối lane, không cắt giữa chừng. Test chạy sau mỗi run chỉ để báo cáo. Config exp-053 và exp-050 chạy ở commit hiện tại, khác commit khóa D034; test hồi quy D035 xác nhận cấu hình cũ cho cùng forward và loss, nêu lại ở phần hạn chế.
+Chưa chạy test hay smoke GPU cho lane D040; trước khi chạy kiểm tra run-652..704 chưa có trên W&B và chạy `--group-set d040 --account A --mode smoke`.
+
 ## D039 — 2026-12-11: biến thể projection D038 trên MNLI, SST-2, ANLI và đợt seed
 
-Bối cảnh: biến thể projection của D038 (phạm vi moe, mean pooling, `input_dropout` 0.1, top-2) là ứng viên biến thể chính. Mới có seed 42 trên ViHSD và ViANLI (D038). Đợt này chạy biến thể trên ba dataset còn lại (MNLI, SST-2, ANLI), bắt đầu đợt nhiều seed cho ViHSD, SST-2 và MNLI, chia cho ba tài khoản (A, B, C), mỗi tài khoản hai GPU, đều dưới khoảng 7.5 giờ mỗi phiên.
+Bối cảnh: biến thể projection của D038 (phạm vi moe, mean pooling, `input_dropout` 0.1, top-2) là ứng viên biến thể chính. Mới có seed 42 trên ViHSD và ViANLI (D038). Đợt này chạy biến thể trên ba dataset còn lại (MNLI, SST-2, ANLI), bắt đầu đợt nhiều seed cho ViHSD, SST-2, MNLI, ANLI và ViANLI, chia cho ba tài khoản (A, B, C), mỗi tài khoản hai GPU, đều dưới khoảng 10 giờ mỗi phiên.
 
 Quyết định (chuẩn bị, chưa khóa finalist; danh sách seed và quy trình thống kê chốt ở D036):
 - Screening seed 42:
@@ -12,26 +54,31 @@ Quyết định (chuẩn bị, chưa khóa finalist; danh sách seed và quy tr�
 - Đợt seed 43..56 (14 seed; seed 42 dùng lại run cùng ô, tổng 15 seed), full FT, exp-161 (ViHSD, seed 42 là run-561 của D038), exp-176 (SST-2, seed 42 là run-587), exp-172 (MNLI, seed 42 là run-574):
   - ViHSD seed 43..51 là run-575..583, seed 52..56 là run-591..595.
   - SST-2 và MNLI: SST-2 seed s là run-(596 + 2(s − 43)), MNLI seed s là run-(597 + 2(s − 43)).
-- Chia lane, giờ ước lượng từ bench trên Kaggle (`scripts/estimate_lanes.py --lanes ...`, tốc độ train trung bình theo experiment; thiên về chậm vì gồm warm-up):
+  - ANLI (exp-179, seed 42 là run-590) seed s là run-(624 + 2(s − 43)); ViANLI (exp-164, seed 42 là run-566 của D038) seed s là run-(625 + 2(s − 43)). Seed 43..56 như các dataset trên.
+- Chia lane, giờ ước lượng từ bench trên Kaggle (`scripts/estimate_lanes.py`, tốc độ train bench trung bình theo experiment; thiên về chậm vì gồm warm-up):
 
-| Lane | Nội dung | Giờ (bench) |
+| Lane | Nội dung | Giờ |
 |---|---|---|
-| a0 (A, GPU 0) | MNLI seed 42, 49, 50; SST-2 seed 53..56 | 6.5 |
-| a1 (A, GPU 1) | ANLI frozen rồi stage 2; MNLI seed 51, 52 | 7.2 |
-| b0 (B, GPU 0) | SST-2 bốn run, ANLI full; MNLI seed 53, 54 | 7.4 |
-| b1 (B, GPU 1) | ViHSD seed 43..56; MNLI seed 55, 56 | chưa bench (ước lượng khoảng 7.2) |
-| c0 (C, GPU 0) | MNLI seed 43..45; SST-2 seed 43..47 | 6.7 |
-| c1 (C, GPU 1) | MNLI seed 46..48; SST-2 seed 48..52 | 6.7 |
+| a0 (A, GPU 0) | MNLI seed 42, 49, 50; SST-2 seed 53..56; ViANLI seed 43; ANLI seed 43..45 | 9.75 |
+| a1 (A, GPU 1) | ANLI frozen rồi stage 2; MNLI seed 51, 52; ViANLI seed 44..47; ANLI seed 46, 47 | 9.7 |
+| b0 (B, GPU 0) | SST-2 bốn run, ANLI full; MNLI seed 53, 54; ViANLI seed 48; ANLI seed 48, 49 | 9.8 |
+| b1 (B, GPU 1) | ViHSD seed 43..56; MNLI seed 55, 56; ViANLI seed 49..51; ANLI seed 50, 51 | 9.8 |
+| c0 (C, GPU 0) | MNLI seed 43..45; SST-2 seed 43..47; ANLI seed 52..54 | 9.85 |
+| c1 (C, GPU 1) | MNLI seed 46..48; SST-2 seed 48..52; ViANLI seed 52..56; ANLI seed 55, 56 | 9.8 |
 
-  Bench cho MNLI khoảng 1.9 giờ mỗi run (170–180 ví dụ/giây), SST-2 full khoảng 0.2 giờ, ANLI frozen 2.5 giờ và stage 2 1.0 giờ, ANLI full 1.1 giờ, SST-2 frozen/s1/s2 là 1.8/0.4/0.2 giờ. ViHSD khoảng 14 phút mỗi run theo RESULTS D034 (chưa bench trong D039). Cả sáu lane dưới 7.5 giờ, budget 11.5 giờ. Bảng bench lần đầu báo "c1 vượt budget" do `estimate_lanes.py` gán mọi run của exp-172/exp-176 cho lane cuối; đã sửa để cộng theo từng lane (`lane_entries`, thêm `--lanes`) và thêm `tests/test_estimate_lanes.py`.
+  Các phần đã có bench (xem dưới) dùng giờ bench; phần ViANLI (exp-164) chưa có bench, ước khoảng 0.2 giờ mỗi run nên cần bench lại trước khi chạy full.
+  Bench cho MNLI khoảng 1.8–1.9 giờ mỗi run (175–181 ví dụ/giây), SST-2 full khoảng 0.2 giờ, ViHSD khoảng 0.2 giờ (207 ví dụ/giây), ANLI frozen 2.1 giờ và stage 2 1.0 giờ, ANLI full 1.0 giờ, SST-2 frozen/s1/s2 là 1.9/0.4/0.2 giờ. Trước đợt ANLI/ViANLI, sáu lane dài 6.4–7.5 giờ; sau khi thêm ANLI (14 run, khoảng 1.05 giờ mỗi run) và ViANLI (14 run, ước), sáu lane dài 9.7–9.85 giờ; phiên mỗi tài khoản bằng lane dài hơn (A 9.75, B 9.8, C 9.85 giờ), budget 11.5 giờ, dư khoảng 1.7 giờ. Bảng bench lần đầu báo "c1 vượt budget" do `estimate_lanes.py` gán mọi run của exp-172/exp-176 cho lane cuối; đã sửa để cộng theo từng lane (`lane_entries`, thêm `--lanes`) và thêm `tests/test_estimate_lanes.py`.
 - Mỗi config SST-2 và ANLI khác cấu hình top-2 tốt nhất theo validation của ô (như D035) chỉ ở `head.projection`; riêng exp-178 khác exp-177 ở freeze_backbone và recipe stage 2.
 - ANLI stage 2: lưới D028–D035 chưa có top-2 stage 2 cho ANLI, nên exp-178 không có tham chiếu top-2 cùng ô. Recipe stage 2 theo SST-2 exp-061 (3 epoch, LR encoder 2e-5, head/router 3e-5); chỉ so được với frozen và full FT của chính biến thể.
 - Tham số projection học với LR head của ô: 1e-3 (SST-2 frozen, ANLI frozen), 3e-4 (SST-2 stage 1), 3e-5 (stage 2) và 1e-4 (full FT), khác 1e-4 ở ViHSD/ViANLI.
 - Tham chiếu SST-2/ANLI: top-2 và top-1 Switch ở RESULTS mục 10.2 (SST-2 frozen 0.9383, s1 0.9026, s2 0.9528, full 0.9529; ANLI frozen 0.3443, full 0.4965).
 - Đối chứng nhiều seed: head gốc (exp-053) và top-2 (exp-082) của ViHSD chỉ có seed 42..51 (D034), nên seed 52..56 chưa có đối chứng cùng seed; SST-2 và MNLI chưa có đối chứng nhiều seed (chỉ seed 42), nên đợt seed của hai dataset này chỉ cho độ phân tán của biến thể projection trừ khi chạy thêm đối chứng.
-- Chưa tạo đợt seed ViANLI; làm sau khi xem kết quả ViHSD.
+- Đối chứng nhiều seed cho ViANLI: head gốc (exp-050) và top-2 (exp-084) có seed 42..51 (D034), nên seed 52..56 của ViANLI chưa có đối chứng cùng seed. ANLI chưa có đối chứng nhiều seed (chỉ seed 42), nên đợt seed ANLI chỉ cho độ phân tán của biến thể projection trừ khi chạy thêm đối chứng.
+- ANLI full FT khoảng 1.05 giờ mỗi run nên ANLI là phần dài nhất của đợt seed; nếu bench lại cho thấy lane vượt budget thì bỏ các seed ANLI cuối lane (seed lớn nhất) thay vì cắt giữa chừng.
 
-Kiểm tra: `load_config` nạp đúng exp-172, exp-161 và exp-173..179; so với config nền chỉ khác ở `head.projection` (trừ exp-178); mọi đường dẫn trong lane D039 tồn tại; run-574..623 mỗi ID xuất hiện đúng một lần trong sáu lane, và mỗi `init_from` đứng sau stage 1 cùng tên trong cùng lane.
+Ghi chú 2026-12-11: các run ANLI và ViANLI của đợt seed (run-624..651) chưa chạy ở D039 (các lane D039 chạy trước khi thêm hai dataset này) và đã chuyển sang D040 và D041; đã xóa chúng khỏi `configs/groups/d039`, các lane D039 chỉ còn run-574..623 và không chạy lại.
+
+Kiểm tra: `load_config` nạp đúng exp-172, exp-161 và exp-173..179; so với config nền chỉ khác ở `head.projection` (trừ exp-178); mọi đường dẫn trong lane D039 tồn tại; run-574..651 mỗi ID xuất hiện đúng một lần trong sáu lane, và mỗi `init_from` đứng sau stage 1 cùng tên trong cùng lane.
 
 ## D038 — 2026-12-09: projection sát head gốc hơn (dropout đầu vào)
 

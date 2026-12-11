@@ -1,0 +1,38 @@
+# D040 lane c0 (tài khoản C, GPU 0): ANLI full FT projection (exp-179) seed 53..56; rồi ViHSD full FT head gốc (exp-053) seed 52..56 (đối chứng cùng seed cho exp-161); rồi ViANLI full FT projection (exp-164) seed 49, 50.
+# ANLI khoảng 1.05 giờ mỗi run, ViHSD khoảng 0.23 giờ, ViANLI chưa bench (ước 0.2 giờ); cả lane khoảng 5.8 giờ. Hết giờ thì bỏ seed lớn nhất ở cuối lane (ViANLI).
+# Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
+evaluate_test: true
+runs:
+  - run_id: run-644
+    config: ../../experiments/anli/exp-179.yaml
+    seed: 53
+  - run_id: run-646
+    config: ../../experiments/anli/exp-179.yaml
+    seed: 54
+  - run_id: run-648
+    config: ../../experiments/anli/exp-179.yaml
+    seed: 55
+  - run_id: run-650
+    config: ../../experiments/anli/exp-179.yaml
+    seed: 56
+  - run_id: run-680
+    config: ../../experiments/vihsd/exp-053.yaml
+    seed: 52
+  - run_id: run-681
+    config: ../../experiments/vihsd/exp-053.yaml
+    seed: 53
+  - run_id: run-682
+    config: ../../experiments/vihsd/exp-053.yaml
+    seed: 54
+  - run_id: run-683
+    config: ../../experiments/vihsd/exp-053.yaml
+    seed: 55
+  - run_id: run-684
+    config: ../../experiments/vihsd/exp-053.yaml
+    seed: 56
+  - run_id: run-637
+    config: ../../experiments/vianli/exp-164.yaml
+    seed: 49
+  - run_id: run-639
+    config: ../../experiments/vianli/exp-164.yaml
+    seed: 50

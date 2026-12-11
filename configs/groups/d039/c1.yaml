@@ -1,6 +1,7 @@
 # D039 lane c1 (tài khoản C, GPU 1): đợt seed full FT cho biến thể projection D038: MNLI (exp-172) seed 46..48, rồi SST-2 (exp-176) seed 48..52.
-# Chưa có đối chứng head gốc/top-2 nhiều seed cho SST-2 và MNLI (chỉ có seed 42). Cả lane khoảng 435 phút (MNLI 120 phút mỗi run, SST-2 khoảng 15 phút, chưa đo).
+# Chưa có đối chứng head gốc/top-2 nhiều seed cho SST-2 và MNLI (chỉ có seed 42). Cả lane khoảng 590 phút (con số cũ, gồm đợt seed ANLI/ViANLI đã chuyển sang D040 và D041) (MNLI 120 phút mỗi run, SST-2 khoảng 15 phút, chưa đo).
 # Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
+# Đợt seed ANLI và ViANLI (run-624..651) đã chuyển sang D040 và D041; không chạy lại ở đây.
 evaluate_test: true
 runs:
   - run_id: run-603

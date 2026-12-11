@@ -1,0 +1,11 @@
+# D041 lane a0 (tài khoản A, phiên thứ hai, GPU 0): MNLI full FT head gốc (exp-041, LR chung 2e-5 khớp exp-172) seed 46, 47.
+# MNLI khoảng 1.85 giờ mỗi run (bench D039), cả lane khoảng 3.7 giờ. Quota A chỉ còn khoảng 4.1 giờ sau phiên D040 nên nếu quota hụt thì bỏ run thứ hai.
+# Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
+evaluate_test: true
+runs:
+  - run_id: run-722
+    config: ../../experiments/mnli/exp-041.yaml
+    seed: 46
+  - run_id: run-723
+    config: ../../experiments/mnli/exp-041.yaml
+    seed: 47

@@ -1,0 +1,19 @@
+# D041 lane b1 (tài khoản B, phiên thứ hai, GPU 1): ANLI full FT head gốc (exp-044) seed 48..52, khoảng 5.3 giờ.
+# Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
+evaluate_test: true
+runs:
+  - run_id: run-710
+    config: ../../experiments/anli/exp-044.yaml
+    seed: 48
+  - run_id: run-711
+    config: ../../experiments/anli/exp-044.yaml
+    seed: 49
+  - run_id: run-712
+    config: ../../experiments/anli/exp-044.yaml
+    seed: 50
+  - run_id: run-713
+    config: ../../experiments/anli/exp-044.yaml
+    seed: 51
+  - run_id: run-714
+    config: ../../experiments/anli/exp-044.yaml
+    seed: 52

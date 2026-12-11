@@ -1,6 +1,7 @@
 # D039 lane b1 (tài khoản B, GPU 1): đợt seed ViHSD full FT cho biến thể projection D038 (exp-161) seed 43..56; rồi MNLI full FT (exp-172) seed 55, 56.
 # Seed 42 của ViHSD dùng lại run-561 (D038). Đối chứng head gốc (exp-053) và top-2 (exp-082) chỉ có seed 42..51 (D034); seed 52..56 chưa có đối chứng cùng seed.
-# ViHSD khoảng 14 phút mỗi run (RESULTS D034), cả lane khoảng 436 phút. Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
+# ViHSD khoảng 14 phút mỗi run (RESULTS D034), cả lane khoảng 590 phút (con số cũ, gồm đợt seed ANLI/ViANLI đã chuyển sang D040 và D041). Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
+# Đợt seed ANLI và ViANLI (run-624..651) đã chuyển sang D040 và D041; không chạy lại ở đây.
 evaluate_test: true
 runs:
   - run_id: run-575

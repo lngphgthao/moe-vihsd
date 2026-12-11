@@ -1,0 +1,13 @@
+# D041 lane c1 (tài khoản C, phiên thứ hai, GPU 1): MNLI full FT head gốc (exp-041) seed 43, 44, 45, khoảng 1.85 giờ mỗi run, cả lane khoảng 5.6 giờ.
+# Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
+evaluate_test: true
+runs:
+  - run_id: run-719
+    config: ../../experiments/mnli/exp-041.yaml
+    seed: 43
+  - run_id: run-720
+    config: ../../experiments/mnli/exp-041.yaml
+    seed: 44
+  - run_id: run-721
+    config: ../../experiments/mnli/exp-041.yaml
+    seed: 45

@@ -1,0 +1,35 @@
+# D041 lane c0 (tài khoản C, phiên thứ hai, GPU 0): ANLI full FT head gốc (exp-044) seed 53..56; rồi ViANLI full FT projection (exp-164) seed 51..56 (đoạn còn lại của đợt D039).
+# ANLI khoảng 1.05 giờ mỗi run, ViANLI chưa bench (ước 0.2 giờ); cả lane khoảng 5.4 giờ. Hết giờ thì bỏ seed lớn nhất ở cuối lane (ViANLI).
+# Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
+evaluate_test: true
+runs:
+  - run_id: run-715
+    config: ../../experiments/anli/exp-044.yaml
+    seed: 53
+  - run_id: run-716
+    config: ../../experiments/anli/exp-044.yaml
+    seed: 54
+  - run_id: run-717
+    config: ../../experiments/anli/exp-044.yaml
+    seed: 55
+  - run_id: run-718
+    config: ../../experiments/anli/exp-044.yaml
+    seed: 56
+  - run_id: run-641
+    config: ../../experiments/vianli/exp-164.yaml
+    seed: 51
+  - run_id: run-643
+    config: ../../experiments/vianli/exp-164.yaml
+    seed: 52
+  - run_id: run-645
+    config: ../../experiments/vianli/exp-164.yaml
+    seed: 53
+  - run_id: run-647
+    config: ../../experiments/vianli/exp-164.yaml
+    seed: 54
+  - run_id: run-649
+    config: ../../experiments/vianli/exp-164.yaml
+    seed: 55
+  - run_id: run-651
+    config: ../../experiments/vianli/exp-164.yaml
+    seed: 56
