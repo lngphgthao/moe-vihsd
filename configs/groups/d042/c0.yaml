@@ -1,0 +1,26 @@
+# D042 lane c0 (tài khoản C, GPU 0): MNLI full FT head gốc (exp-041) seed 54, 55; rồi ViANLI frozen biến thể projection (exp-162) seed 48..52.
+# Cả lane khoảng 4.7 giờ.
+# Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
+evaluate_test: true
+runs:
+  - run_id: run-730
+    config: ../../experiments/mnli/exp-041.yaml
+    seed: 54
+  - run_id: run-731
+    config: ../../experiments/mnli/exp-041.yaml
+    seed: 55
+  - run_id: run-738
+    config: ../../experiments/vianli/exp-162.yaml
+    seed: 48
+  - run_id: run-739
+    config: ../../experiments/vianli/exp-162.yaml
+    seed: 49
+  - run_id: run-740
+    config: ../../experiments/vianli/exp-162.yaml
+    seed: 50
+  - run_id: run-741
+    config: ../../experiments/vianli/exp-162.yaml
+    seed: 51
+  - run_id: run-742
+    config: ../../experiments/vianli/exp-162.yaml
+    seed: 52

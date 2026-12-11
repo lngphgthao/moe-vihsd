@@ -1,5 +1,20 @@
 # Quyết định hiện hành
 
+## D042 — 2026-12-12: đợt chạy trong khung quota còn lại trước khi reset 07:00
+
+Bối cảnh: quota chưa reset tới 07:00; còn khoảng 6 giờ ở một tài khoản (B) và 12 giờ ở một tài khoản (C). Quota tính theo từng phiên, hai GPU trong một phiên tính một phiên, nên mỗi tài khoản chạy một phiên hai lane và cân hai lane để không GPU nào rảnh. Chưa có kết quả D040 và D041 trên máy (chưa tải), nên đợt này chỉ gồm phần chắc chắn chưa chạy.
+
+Quyết định: lane `configs/groups/d042/{b0,b1,c0,c1}.yaml`, chạy bằng `--group-set d042 --account B` và `--account C`, mỗi tài khoản một phiên.
+
+| Lane | Nội dung | Giờ ước |
+|---|---|---|
+| b0 (B, GPU 0) | MNLI head gốc exp-041 seed 50, 51; ViANLI frozen projection exp-162 seed 43..47 | 4.7 |
+| b1 (B, GPU 1) | MNLI exp-041 seed 52, 53; ViANLI frozen head gốc exp-080 seed 43..47 | 4.7 |
+| c0 (C, GPU 0) | MNLI exp-041 seed 54, 55; ViANLI frozen projection exp-162 seed 48..52 | 4.7 |
+| c1 (C, GPU 1) | MNLI exp-041 seed 56; ViANLI frozen projection exp-162 seed 53..56 và head gốc exp-080 seed 48..56 | 4.3 |
+
+Run ID: MNLI head gốc run-726..732 (seed 50..56, tiếp công thức D041), ViANLI frozen projection run-733..746 (seed 43..56), ViANLI frozen head gốc run-747..760 (seed 43..56). Hoàn tất MNLI head gốc 15 seed (seed 42 dùng lại run-100; seed 43..49 ở D041) và đưa ViANLI frozen vào đợt seed (exp-080 chọn khi hai LR hòa, D040). Mỗi phiên khoảng 4.9 giờ quota; quota thừa (khoảng 1 giờ ở B, 7 giờ ở C) không dùng. Nếu run D041 của tài khoản A bị bỏ (MNLI seed 47 run-723, seed 49 run-725) thì thêm vào lane c1 sau khi xác nhận.
+
 ## D041 — 2026-12-11: phiên thứ hai của mỗi tài khoản (đối chứng head gốc ANLI, MNLI và ViANLI projection còn lại)
 
 Bối cảnh: quota tính theo từng phiên chạy song song; hai GPU trong một phiên tính một phiên. D040 dùng một phiên mỗi tài khoản (khoảng 17.5 giờ quota trong 51 giờ); phiên thứ hai chạy cùng lúc tới trước 23:59, mỗi phiên vẫn hai lane cân nhau để không GPU nào rảnh. Quota A còn khoảng 4.1 giờ sau phiên D040 nên phiên thứ hai của A ngắn (hai run MNLI mỗi lane); B và C đủ quota cho phiên khoảng 5.5 giờ.

@@ -1,0 +1,47 @@
+# D042 lane c1 (tài khoản C, GPU 1): MNLI full FT head gốc (exp-041) seed 56; rồi ViANLI frozen projection (exp-162) seed 53..56 và head gốc LR 1e-3 (exp-080) seed 48..56.
+# Cả lane khoảng 4.3 giờ (một MNLI ít hơn các lane khác, bù bằng ViANLI frozen để hai GPU cùng kết thúc).
+# Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
+evaluate_test: true
+runs:
+  - run_id: run-732
+    config: ../../experiments/mnli/exp-041.yaml
+    seed: 56
+  - run_id: run-743
+    config: ../../experiments/vianli/exp-162.yaml
+    seed: 53
+  - run_id: run-744
+    config: ../../experiments/vianli/exp-162.yaml
+    seed: 54
+  - run_id: run-745
+    config: ../../experiments/vianli/exp-162.yaml
+    seed: 55
+  - run_id: run-746
+    config: ../../experiments/vianli/exp-162.yaml
+    seed: 56
+  - run_id: run-752
+    config: ../../experiments/vianli/exp-080.yaml
+    seed: 48
+  - run_id: run-753
+    config: ../../experiments/vianli/exp-080.yaml
+    seed: 49
+  - run_id: run-754
+    config: ../../experiments/vianli/exp-080.yaml
+    seed: 50
+  - run_id: run-755
+    config: ../../experiments/vianli/exp-080.yaml
+    seed: 51
+  - run_id: run-756
+    config: ../../experiments/vianli/exp-080.yaml
+    seed: 52
+  - run_id: run-757
+    config: ../../experiments/vianli/exp-080.yaml
+    seed: 53
+  - run_id: run-758
+    config: ../../experiments/vianli/exp-080.yaml
+    seed: 54
+  - run_id: run-759
+    config: ../../experiments/vianli/exp-080.yaml
+    seed: 55
+  - run_id: run-760
+    config: ../../experiments/vianli/exp-080.yaml
+    seed: 56
