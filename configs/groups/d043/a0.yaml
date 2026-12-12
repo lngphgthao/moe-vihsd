@@ -1,0 +1,41 @@
+# D043 lane a0 (GPU 0): chạy lại run lỗi 403 phobert-base: ViHSD exp-158 seed 55, 56; ViANLI exp-164 seed 49; ViANLI frozen projection exp-162 seed 48..56.
+# Ước khoảng 2.4 giờ.
+# Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
+evaluate_test: true
+runs:
+  - run_id: run-761
+    config: ../../experiments/vihsd/exp-158.yaml
+    seed: 55
+  - run_id: run-762
+    config: ../../experiments/vihsd/exp-158.yaml
+    seed: 56
+  - run_id: run-763
+    config: ../../experiments/vianli/exp-164.yaml
+    seed: 49
+  - run_id: run-764
+    config: ../../experiments/vianli/exp-162.yaml
+    seed: 48
+  - run_id: run-765
+    config: ../../experiments/vianli/exp-162.yaml
+    seed: 49
+  - run_id: run-766
+    config: ../../experiments/vianli/exp-162.yaml
+    seed: 50
+  - run_id: run-767
+    config: ../../experiments/vianli/exp-162.yaml
+    seed: 51
+  - run_id: run-768
+    config: ../../experiments/vianli/exp-162.yaml
+    seed: 52
+  - run_id: run-769
+    config: ../../experiments/vianli/exp-162.yaml
+    seed: 53
+  - run_id: run-770
+    config: ../../experiments/vianli/exp-162.yaml
+    seed: 54
+  - run_id: run-771
+    config: ../../experiments/vianli/exp-162.yaml
+    seed: 55
+  - run_id: run-772
+    config: ../../experiments/vianli/exp-162.yaml
+    seed: 56

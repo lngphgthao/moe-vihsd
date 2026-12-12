@@ -1,0 +1,44 @@
+# D043 lane a1 (GPU 1): chạy lại run lỗi 403 phobert-base: ViHSD head gốc exp-053 seed 54..56; ViANLI exp-164 seed 50; ViANLI frozen head gốc exp-080 seed 48..56.
+# Ước khoảng 2.6 giờ.
+# Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
+evaluate_test: true
+runs:
+  - run_id: run-773
+    config: ../../experiments/vihsd/exp-053.yaml
+    seed: 54
+  - run_id: run-774
+    config: ../../experiments/vihsd/exp-053.yaml
+    seed: 55
+  - run_id: run-775
+    config: ../../experiments/vihsd/exp-053.yaml
+    seed: 56
+  - run_id: run-776
+    config: ../../experiments/vianli/exp-164.yaml
+    seed: 50
+  - run_id: run-777
+    config: ../../experiments/vianli/exp-080.yaml
+    seed: 48
+  - run_id: run-778
+    config: ../../experiments/vianli/exp-080.yaml
+    seed: 49
+  - run_id: run-779
+    config: ../../experiments/vianli/exp-080.yaml
+    seed: 50
+  - run_id: run-780
+    config: ../../experiments/vianli/exp-080.yaml
+    seed: 51
+  - run_id: run-781
+    config: ../../experiments/vianli/exp-080.yaml
+    seed: 52
+  - run_id: run-782
+    config: ../../experiments/vianli/exp-080.yaml
+    seed: 53
+  - run_id: run-783
+    config: ../../experiments/vianli/exp-080.yaml
+    seed: 54
+  - run_id: run-784
+    config: ../../experiments/vianli/exp-080.yaml
+    seed: 55
+  - run_id: run-785
+    config: ../../experiments/vianli/exp-080.yaml
+    seed: 56

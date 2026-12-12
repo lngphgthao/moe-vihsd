@@ -1,5 +1,39 @@
 # Quyết định hiện hành
 
+## D043 — 2026-12-12: chạy lại 25 run lỗi của D040 và D042
+
+Bối cảnh: tải `vinai/phobert-base` trả 403 GatedRepoError từ khoảng 23:09–23:23 ngày 11/12 (giờ VN). D040 lỗi 7 run (run-664 và run-682 train xong nhưng thiếu kết quả test; 637, 639, 665, 683, 684 chưa train); D042 lane c0, c1 lỗi 18 run (738..746, 752..760). D041 không bị ảnh hưởng.
+
+Quyết định: lane `configs/groups/d043/{a0,a1}.yaml`, chạy bằng `--group-set d043 --lanes a0 a1` trên một tài khoản đã tải được phobert-base. Cấu hình và seed giữ nguyên, cấp run ID mới (run-761..785). Run cũ không dùng khi tổng hợp. D042 lane b0, b1 chưa tải về nên chưa đưa vào.
+
+| Run cũ | Run mới | Experiment | Seed | Lane |
+|---|---|---|---|---|
+| run-664 | run-761 | exp-158 | 55 | a0 |
+| run-665 | run-762 | exp-158 | 56 | a0 |
+| run-637 | run-763 | exp-164 | 49 | a0 |
+| run-738 | run-764 | exp-162 | 48 | a0 |
+| run-739 | run-765 | exp-162 | 49 | a0 |
+| run-740 | run-766 | exp-162 | 50 | a0 |
+| run-741 | run-767 | exp-162 | 51 | a0 |
+| run-742 | run-768 | exp-162 | 52 | a0 |
+| run-743 | run-769 | exp-162 | 53 | a0 |
+| run-744 | run-770 | exp-162 | 54 | a0 |
+| run-745 | run-771 | exp-162 | 55 | a0 |
+| run-746 | run-772 | exp-162 | 56 | a0 |
+| run-682 | run-773 | exp-053 | 54 | a1 |
+| run-683 | run-774 | exp-053 | 55 | a1 |
+| run-684 | run-775 | exp-053 | 56 | a1 |
+| run-639 | run-776 | exp-164 | 50 | a1 |
+| run-752 | run-777 | exp-080 | 48 | a1 |
+| run-753 | run-778 | exp-080 | 49 | a1 |
+| run-754 | run-779 | exp-080 | 50 | a1 |
+| run-755 | run-780 | exp-080 | 51 | a1 |
+| run-756 | run-781 | exp-080 | 52 | a1 |
+| run-757 | run-782 | exp-080 | 53 | a1 |
+| run-758 | run-783 | exp-080 | 54 | a1 |
+| run-759 | run-784 | exp-080 | 55 | a1 |
+| run-760 | run-785 | exp-080 | 56 | a1 |
+
 ## D042 — 2026-12-12: đợt chạy trong khung quota còn lại trước khi reset 07:00
 
 Bối cảnh: quota chưa reset tới 07:00; còn khoảng 6 giờ ở một tài khoản (B) và 12 giờ ở một tài khoản (C). Quota tính theo từng phiên, hai GPU trong một phiên tính một phiên, nên mỗi tài khoản chạy một phiên hai lane và cân hai lane để không GPU nào rảnh. Chưa có kết quả D040 và D041 trên máy (chưa tải), nên đợt này chỉ gồm phần chắc chắn chưa chạy.
