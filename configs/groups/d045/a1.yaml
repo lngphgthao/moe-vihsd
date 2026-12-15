@@ -1,0 +1,47 @@
+# D045 lane a1 (tài khoản A, GPU 1): đợt seed 57..61 (nâng tổng lên 30 seed: 42..71), mỗi điều kiện một run mỗi seed.
+# Nội dung: ANLI projection ×1, MNLI projection ×2, SST-2 projection ×2, ViANLI frozen head gốc ×1, ViANLI full FT projection ×1, ViHSD frozen head gốc ×2, ViHSD full FT projection ×2, ViHSD two-stage ×1. Khoảng 7.5 giờ (ước lượng thô, chưa bench exp-053, exp-050 và exp-077); run-913..run-925.
+# Cặp two-stage: stage 1 rồi stage 2 liền nhau (init_from). ViANLI exp-162 vừa là frozen projection vừa là stage 1 nên chỉ chạy một lần mỗi seed.
+# Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
+evaluate_test: true
+runs:
+  - run_id: run-913
+    config: ../../experiments/mnli/exp-172.yaml
+    seed: 57
+  - run_id: run-914
+    config: ../../experiments/sst2/exp-176.yaml
+    seed: 57
+  - run_id: run-915
+    config: ../../experiments/vihsd/exp-161.yaml
+    seed: 57
+  - run_id: run-916
+    config: ../../experiments/vianli/exp-080.yaml
+    seed: 58
+  - run_id: run-917
+    config: ../../experiments/vihsd/exp-077.yaml
+    seed: 58
+  - run_id: run-918
+    name: vihsd_s1_seed58
+    config: ../../experiments/vihsd/exp-159.yaml
+    seed: 58
+  - run_id: run-919
+    init_from: vihsd_s1_seed58
+    config: ../../experiments/vihsd/exp-160.yaml
+    seed: 58
+  - run_id: run-920
+    config: ../../experiments/anli/exp-179.yaml
+    seed: 59
+  - run_id: run-921
+    config: ../../experiments/vianli/exp-164.yaml
+    seed: 59
+  - run_id: run-922
+    config: ../../experiments/mnli/exp-172.yaml
+    seed: 60
+  - run_id: run-923
+    config: ../../experiments/sst2/exp-176.yaml
+    seed: 60
+  - run_id: run-924
+    config: ../../experiments/vihsd/exp-161.yaml
+    seed: 60
+  - run_id: run-925
+    config: ../../experiments/vihsd/exp-077.yaml
+    seed: 61

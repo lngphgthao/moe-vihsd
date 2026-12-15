@@ -1,5 +1,11 @@
 # Quyết định hiện hành
 
+## D045 — 2026-12-16: nâng đợt seed lên 30 seed (42..71) cho mọi điều kiện đã có 15 seed
+
+Bối cảnh: các điều kiện đã có (hoặc đã lên lane) seed 42..56. Quyết định: chạy thêm seed 57..71 (15 seed) cho cả 5 dataset, mỗi điều kiện một run mỗi seed, giữ nguyên cấu hình: ViHSD exp-053, 077, 158, 161 và two-stage exp-159 rồi 160; ViANLI exp-050, 080, 164 và exp-162 rồi 163 (exp-162 vừa là frozen projection vừa là stage 1, chỉ chạy một lần mỗi seed); SST-2 exp-064, 176; ANLI exp-044, 179; MNLI exp-041, 172. Top-2 gốc (exp-082, 084) không chạy thêm (D040). Seed 43..56 của two-stage nằm ở D044.
+
+Chia theo seed để mỗi phiên có đủ cặp cùng seed: d045 = seed 57..61, d046 = 62..66, d047 = 67..71. Mỗi group set có sáu lane a0, a1, b0, b1, c0, c1, mỗi lane khoảng 7.5 giờ (tổng khoảng 135.6 giờ GPU, 255 run). Mỗi tài khoản chạy ba phiên (một phiên mỗi group set): `--group-set d045 --account A --mode full`, rồi d046, d047; khoảng 22.5 giờ quota mỗi tài khoản, nằm trong 30 giờ còn lại. Run ID: d045 run-900..984, d046 run-1000..1084, d047 run-1100..1184 (chừa ID trống cho retry). Giờ ước lượng thô: exp-053, 050, 077 chưa bench; bench trước (`--mode bench`) nếu cần. Trước khi chạy kiểm tra các run ID chưa có trên W&B; ba tài khoản checkout cùng một commit.
+
 ## D043 — 2026-12-12: chạy lại 25 run lỗi của D040 và D042
 
 Bối cảnh: tải `vinai/phobert-base` trả 403 GatedRepoError từ khoảng 23:09–23:23 ngày 11/12 (giờ VN). D040 lỗi 7 run (run-664 và run-682 train xong nhưng thiếu kết quả test; 637, 639, 665, 683, 684 chưa train); D042 lane c0, c1 lỗi 18 run (738..746, 752..760). D041 không bị ảnh hưởng.

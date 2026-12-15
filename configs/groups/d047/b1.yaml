@@ -1,0 +1,60 @@
+# D047 lane b1 (tài khoản B, GPU 1): đợt seed 67..71 (nâng tổng lên 30 seed: 42..71), mỗi điều kiện một run mỗi seed.
+# Nội dung: ANLI projection ×1, MNLI projection ×2, SST-2 head gốc ×1, ViANLI frozen head gốc ×1, ViANLI full FT head gốc ×2, ViANLI two-stage + frozen projection ×2, ViHSD frozen head gốc ×1, ViHSD full FT head gốc ×2, ViHSD two-stage ×1. Khoảng 7.6 giờ (ước lượng thô, chưa bench exp-053, exp-050 và exp-077); run-1139..run-1154.
+# Cặp two-stage: stage 1 rồi stage 2 liền nhau (init_from). ViANLI exp-162 vừa là frozen projection vừa là stage 1 nên chỉ chạy một lần mỗi seed.
+# Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
+evaluate_test: true
+runs:
+  - run_id: run-1139
+    config: ../../experiments/vianli/exp-050.yaml
+    seed: 67
+  - run_id: run-1140
+    name: vianli_s1_seed67
+    config: ../../experiments/vianli/exp-162.yaml
+    seed: 67
+  - run_id: run-1141
+    init_from: vianli_s1_seed67
+    config: ../../experiments/vianli/exp-163.yaml
+    seed: 67
+  - run_id: run-1142
+    config: ../../experiments/mnli/exp-172.yaml
+    seed: 68
+  - run_id: run-1143
+    config: ../../experiments/vihsd/exp-053.yaml
+    seed: 68
+  - run_id: run-1144
+    config: ../../experiments/sst2/exp-064.yaml
+    seed: 69
+  - run_id: run-1145
+    config: ../../experiments/vihsd/exp-077.yaml
+    seed: 69
+  - run_id: run-1146
+    config: ../../experiments/anli/exp-179.yaml
+    seed: 70
+  - run_id: run-1147
+    config: ../../experiments/vianli/exp-050.yaml
+    seed: 70
+  - run_id: run-1148
+    name: vianli_s1_seed70
+    config: ../../experiments/vianli/exp-162.yaml
+    seed: 70
+  - run_id: run-1149
+    init_from: vianli_s1_seed70
+    config: ../../experiments/vianli/exp-163.yaml
+    seed: 70
+  - run_id: run-1150
+    name: vihsd_s1_seed70
+    config: ../../experiments/vihsd/exp-159.yaml
+    seed: 70
+  - run_id: run-1151
+    init_from: vihsd_s1_seed70
+    config: ../../experiments/vihsd/exp-160.yaml
+    seed: 70
+  - run_id: run-1152
+    config: ../../experiments/mnli/exp-172.yaml
+    seed: 71
+  - run_id: run-1153
+    config: ../../experiments/vianli/exp-080.yaml
+    seed: 71
+  - run_id: run-1154
+    config: ../../experiments/vihsd/exp-053.yaml
+    seed: 71
