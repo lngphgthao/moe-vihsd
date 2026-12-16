@@ -1,0 +1,57 @@
+# D048 lane a1: chạy lại run PhoBERT lỗi 401 (thiếu HF_TOKEN trên tài khoản A) của D045 và D046; cấu hình và seed giữ nguyên, cấp run ID mới.
+# Khoảng 4.4 giờ (theo tốc độ bench d047 của B và C). Chạy bằng --group-set d048 --lanes a0 a1 trên tài khoản đã có HF_TOKEN. Run cũ không dùng khi tổng hợp.
+# Test chạy sau mỗi run chỉ để báo cáo; phân tích theo quy trình thống kê chốt trước (D036).
+evaluate_test: true
+runs:
+  - run_id: run-1216
+    config: ../../experiments/vihsd/exp-053.yaml
+    seed: 57
+  - run_id: run-1217
+    config: ../../experiments/vianli/exp-080.yaml
+    seed: 58
+  - run_id: run-1218
+    name: vihsd_s1_seed58
+    config: ../../experiments/vihsd/exp-159.yaml
+    seed: 58
+  - run_id: run-1219
+    init_from: vihsd_s1_seed58
+    config: ../../experiments/vihsd/exp-160.yaml
+    seed: 58
+  - run_id: run-1220
+    config: ../../experiments/vianli/exp-164.yaml
+    seed: 59
+  - run_id: run-1221
+    config: ../../experiments/vihsd/exp-158.yaml
+    seed: 60
+  - run_id: run-1222
+    config: ../../experiments/vihsd/exp-161.yaml
+    seed: 60
+  - run_id: run-1223
+    config: ../../experiments/vihsd/exp-077.yaml
+    seed: 61
+  - run_id: run-1224
+    config: ../../experiments/vihsd/exp-053.yaml
+    seed: 62
+  - run_id: run-1225
+    config: ../../experiments/vianli/exp-080.yaml
+    seed: 63
+  - run_id: run-1226
+    name: vihsd_s1_seed63
+    config: ../../experiments/vihsd/exp-159.yaml
+    seed: 63
+  - run_id: run-1227
+    init_from: vihsd_s1_seed63
+    config: ../../experiments/vihsd/exp-160.yaml
+    seed: 63
+  - run_id: run-1228
+    config: ../../experiments/vianli/exp-164.yaml
+    seed: 64
+  - run_id: run-1229
+    config: ../../experiments/vihsd/exp-158.yaml
+    seed: 65
+  - run_id: run-1230
+    config: ../../experiments/vihsd/exp-161.yaml
+    seed: 65
+  - run_id: run-1231
+    config: ../../experiments/vihsd/exp-077.yaml
+    seed: 66

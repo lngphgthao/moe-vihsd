@@ -1,5 +1,46 @@
 # Quyết định hiện hành
 
+## D048 — 2026-12-16: chạy lại 32 run PhoBERT lỗi 401 của tài khoản A (D045 và D046)
+
+Bối cảnh: phiên tài khoản A của D045 (version 73) và D046 (version 74) thiếu secret `HF_TOKEN`, nên mọi run PhoBERT báo 401 GatedRepoError khi tải `vinai/phobert-base` (B và C có token, không lỗi). Mỗi bộ có 14 run lỗi và 2 run stage 2 bị bỏ qua vì stage 1 lỗi; các run MNLI, ANLI và SST-2 (roberta-base) của A vẫn hoàn tất. Lỗi bench d047 của B và C không phải lỗi run: bảng `estimate_lanes.py` mặc định ước lượng mọi lane trong khi mỗi tài khoản chỉ bench hai lane của mình.
+
+Quyết định: lane `configs/groups/d048/{a0,a1}.yaml` (khoảng 4.4 giờ mỗi lane), cấu hình và seed giữ nguyên, run ID mới run-1200..1231; chạy `--group-set d048 --lanes a0 a1` trên tài khoản đã có `HF_TOKEN`. Run cũ không dùng khi tổng hợp.
+
+| Run cũ | Run mới | Experiment | Seed | Lane |
+|---|---|---|---|---|
+| run-902 | run-1200 | exp-080 | 57 | a0 |
+| run-905 | run-1201 | exp-159 | 57 | a0 |
+| run-906 | run-1202 | exp-160 | 57 | a0 |
+| run-904 | run-1203 | exp-158 | 57 | a0 |
+| run-915 | run-1204 | exp-161 | 57 | a0 |
+| run-917 | run-1205 | exp-077 | 58 | a0 |
+| run-908 | run-1206 | exp-050 | 59 | a0 |
+| run-911 | run-1207 | exp-053 | 60 | a0 |
+| run-1002 | run-1208 | exp-080 | 62 | a0 |
+| run-1005 | run-1209 | exp-159 | 62 | a0 |
+| run-1006 | run-1210 | exp-160 | 62 | a0 |
+| run-1004 | run-1211 | exp-158 | 62 | a0 |
+| run-1015 | run-1212 | exp-161 | 62 | a0 |
+| run-1017 | run-1213 | exp-077 | 63 | a0 |
+| run-1008 | run-1214 | exp-050 | 64 | a0 |
+| run-1011 | run-1215 | exp-053 | 65 | a0 |
+| run-903 | run-1216 | exp-053 | 57 | a1 |
+| run-916 | run-1217 | exp-080 | 58 | a1 |
+| run-918 | run-1218 | exp-159 | 58 | a1 |
+| run-919 | run-1219 | exp-160 | 58 | a1 |
+| run-921 | run-1220 | exp-164 | 59 | a1 |
+| run-912 | run-1221 | exp-158 | 60 | a1 |
+| run-924 | run-1222 | exp-161 | 60 | a1 |
+| run-925 | run-1223 | exp-077 | 61 | a1 |
+| run-1003 | run-1224 | exp-053 | 62 | a1 |
+| run-1016 | run-1225 | exp-080 | 63 | a1 |
+| run-1018 | run-1226 | exp-159 | 63 | a1 |
+| run-1019 | run-1227 | exp-160 | 63 | a1 |
+| run-1021 | run-1228 | exp-164 | 64 | a1 |
+| run-1012 | run-1229 | exp-158 | 65 | a1 |
+| run-1024 | run-1230 | exp-161 | 65 | a1 |
+| run-1025 | run-1231 | exp-077 | 66 | a1 |
+
 ## D045 — 2026-12-16: nâng đợt seed lên 30 seed (42..71) cho mọi điều kiện đã có 15 seed
 
 Bối cảnh: các điều kiện đã có (hoặc đã lên lane) seed 42..56. Quyết định: chạy thêm seed 57..71 (15 seed) cho cả 5 dataset, mỗi điều kiện một run mỗi seed, giữ nguyên cấu hình: ViHSD exp-053, 077, 158, 161 và two-stage exp-159 rồi 160; ViANLI exp-050, 080, 164 và exp-162 rồi 163 (exp-162 vừa là frozen projection vừa là stage 1, chỉ chạy một lần mỗi seed); SST-2 exp-064, 176; ANLI exp-044, 179; MNLI exp-041, 172. Top-2 gốc (exp-082, 084) không chạy thêm (D040). Seed 43..56 của two-stage nằm ở D044.
