@@ -7,7 +7,7 @@ Mỗi source là thư mục output đã tải về; script tìm mọi ``*/manife
 và mọi ``experiment_tracker.csv``. Chỉ nhận run ``profile=full``; smoke bị bỏ qua.
 Run đã có ở dest với cùng experiment/config fingerprint thì bỏ qua; khác nội dung thì
 báo xung đột ID và không ghi đè. Tracker được gộp theo run_id: chỉ cập nhật dòng
-full đã chạy; không hạ trạng thái của dòng đích. Mặc định không chép checkpoint
+full đã chạy; dòng đích đã kết thúc thì chỉ điền ô còn trống, không sửa giá trị có sẵn. Mặc định không chép checkpoint
 (``--with-checkpoints`` để chép).
 """
 import argparse
@@ -61,7 +61,9 @@ def merge_tracker(source_csvs, tracker):
                 current = by_id[run_id]
                 if current["status"] in FINAL_STATES and current.get("experiment_id") != values["experiment_id"]:
                     raise ValueError(f"Tracker collision for {run_id}")
-                current.update({k: v for k, v in values.items() if v not in ("", None)})
+                finished = current["status"] in FINAL_STATES
+                current.update({k: v for k, v in values.items()
+                                if v not in ("", None) and not (finished and current.get(k))})
             else:
                 rows.append(values)
             updated += 1

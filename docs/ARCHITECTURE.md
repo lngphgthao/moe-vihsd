@@ -19,6 +19,10 @@
   `configs/groups/<group-set>/`, mặc định `d028`, sweep D029 là `d029`, D030 là `d030`),
   `scripts/prepare_english_data.py` tạo/kiểm tra dữ liệu, `scripts/collect_runs.py` gộp output
   nhiều tài khoản, `aggregate_results.py` thêm dataset/regime/gap và `summary.tex`.
+- `run_lanes.py` tải trước backbone của mọi lane (thiếu quyền truy cập thì dừng trước khi train) rồi chạy
+  lane với `HF_HUB_OFFLINE=1`. `collect_runs.py` chỉ điền ô trống của dòng tracker đã kết thúc.
+- Aggregate gộp các seed two-stage theo config không tính đường dẫn checkpoint khởi tạo. Seed trùng bị
+  từ chối kèm danh sách; chọn run cần bỏ bằng `--exclude run-NNN` (`runs.csv` vẫn giữ, `excluded=True`).
 
 ## Khởi tạo train từ checkpoint
 
@@ -261,7 +265,8 @@ Validation theo epoch hoặc optimizer step toàn cục; mỗi lần validation 
 metric JSONL và cập nhật checkpoint khi macro F1 tăng. Sau training nạp lại best checkpoint.
 Summary ghi best epoch/step, metric chọn, checkpoint và chi phí đo với đơn vị/phạm vi.
 Lỗi giữ log/artifact, cập nhật failed và kết thúc W&B phù hợp. status, verification và
-wandb_sync tách riêng. W&B lỗi vẫn giữ local run; thư mục W&B offline cần sync riêng khi có mạng.
+wandb_sync tách riêng. Tên, group và tag W&B đặt lúc tạo run từ config (`src/utils/wandb_labels.py`);
+run ID nằm trong tag và config, không còn là tên run. W&B lỗi vẫn giữ local run; thư mục W&B offline cần sync riêng khi có mạng.
 
 Evaluate chỉ cần run-dir, tự đọc resolved config, HF config và checkpoint đã lưu. Chỉ
 nhận completed/full; không có latest-run fallback, không ghi đè test đã có. Nếu kết quả

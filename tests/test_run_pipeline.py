@@ -178,7 +178,7 @@ class TestRunPipeline(unittest.TestCase):
     def test_wandb_failure_keeps_local_completed_run(self):
         with tempfile.TemporaryDirectory() as directory:
             config = self.config(directory, "moe")
-            config["profile"] = "full"
+            config["profile"] = "smoke"
             config["logging"]["use_wandb"] = True
             config["training"]["epochs"] = 1
             hf = BertConfig(vocab_size=12, hidden_size=8, intermediate_size=12, num_hidden_layers=1,
@@ -191,6 +191,9 @@ class TestRunPipeline(unittest.TestCase):
                 path = engine.run_training(config, "offline.yaml", [], "run-012", tracker=Path(directory) / "tracker.csv")
             manifest = json.loads((path / "manifest.json").read_text())
             self.assertEqual((manifest["status"], manifest["wandb_sync"]), ("completed", "pending"))
+            sent = fake_wandb.init.call_args.kwargs
+            self.assertTrue(sent["name"].startswith("[smoke] ") and sent["group"].startswith("[smoke] "))
+            self.assertIn("run-012", sent["tags"])
 
     def test_duplicate_directory_and_console_secrets(self):
         with tempfile.TemporaryDirectory() as directory:

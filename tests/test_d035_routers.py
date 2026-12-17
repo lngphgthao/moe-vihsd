@@ -298,7 +298,7 @@ class TestScreeningConfigs(unittest.TestCase):
             for entry in group["runs"]:
                 path = (ROOT / "configs/groups/d035" / entry["config"]).resolve()
                 config = load_config(path)
-                base = load_config(path.parent / ("exp-082.yaml" if "vihsd" in str(path) else "exp-084.yaml"))
+                base = load_config(path.parent / ("exp-082.yaml" if path.parent.name == "vihsd" else "exp-084.yaml"))
                 new, ref = flatten_hyperparameters(config), flatten_hyperparameters(base)
                 with self.subTest(config=path.name):
                     changed = {k for k in new.keys() | ref.keys() if new.get(k) != ref.get(k)}

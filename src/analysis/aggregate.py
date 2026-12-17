@@ -5,6 +5,9 @@ import json
 from pathlib import Path
 from statistics import mean, stdev
 
+from src.utils import load_config
+from src.utils.artifacts import config_fingerprint
+
 
 def training_regime(manifest):
     """frozen: chỉ train head; two_stage: khởi tạo từ checkpoint rồi full FT; full_ft: còn lại."""
@@ -15,12 +18,21 @@ def training_regime(manifest):
     return "full_ft"
 
 
+def grouping_fingerprint(run_dir, manifest):
+    """Fingerprint không tính đường dẫn checkpoint khởi tạo, vì đường dẫn đó khác nhau theo từng seed."""
+    if not manifest.get("initial_checkpoint"):
+        return manifest["config_fingerprint"]
+    config = load_config(run_dir / "resolved_config.yaml")
+    config["training"]["initial_checkpoint"] = None
+    return config_fingerprint(config)
+
+
 def collect_runs(root):
     rows = []
     for path in sorted(Path(root).glob("*/manifest.json")):
         manifest = json.loads(path.read_text(encoding="utf-8"))
         row = {key: manifest.get(key) for key in ("run_id", "experiment_id", "seed", "status", "profile", "verification")}
-        row["config_fingerprint"] = manifest["config_fingerprint"]
+        row["config_fingerprint"] = grouping_fingerprint(path.parent, manifest)
         row["dataset"] = (manifest.get("dataset") or {}).get("id")
         row["backbone"] = manifest["model"]["backbone"]
         row["head"] = manifest["model"]["head"]["type"]
@@ -46,14 +58,18 @@ def collect_runs(root):
 
 def aggregate(rows):
     groups = {}
+    duplicates = []
     for row in rows:
-        if row["status"] != "completed" or row["profile"] != "full":
+        if row["status"] != "completed" or row["profile"] != "full" or row.get("excluded"):
             continue
         key = row["experiment_id"], row["config_fingerprint"]
         group = groups.setdefault(key, [])
-        if any(previous["seed"] == row["seed"] for previous in group):
-            raise ValueError(f"Multiple completed runs for the same experiment/config/seed: {key}, seed={row['seed']}")
+        duplicates += [f"{row['experiment_id']} seed={row['seed']}: {previous.get('run_id')}, {row.get('run_id')}"
+                       for previous in group if previous["seed"] == row["seed"]]
         group.append(row)
+    if duplicates:
+        raise ValueError("Multiple completed runs for the same experiment/config/seed; "
+                         "choose which to drop with --exclude RUN_ID:\n" + "\n".join(duplicates))
     result = []
     for (experiment, fingerprint), group in sorted(groups.items()):
         first = group[0]
@@ -120,8 +136,16 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Aggregate current run artifacts by experiment and configuration.")
     parser.add_argument("--runs-dir", default="runs")
     parser.add_argument("--output-dir", default="runs/analysis")
+    parser.add_argument("--exclude", nargs="+", default=[], metavar="RUN_ID",
+                        help="Leave these runs out of the summary; runs.csv keeps them with excluded=True.")
     args = parser.parse_args(argv)
     rows = collect_runs(args.runs_dir)
+    unknown = set(args.exclude) - {row["run_id"] for row in rows}
+    if unknown:
+        parser.error(f"--exclude run IDs not found in {args.runs_dir}: {sorted(unknown)}")
+    for row in rows:
+        if row["run_id"] in args.exclude:
+            row["excluded"] = True
     grouped = aggregate(rows)
     output = Path(args.output_dir)
     output.mkdir(parents=True, exist_ok=True)

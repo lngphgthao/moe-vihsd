@@ -1,5 +1,7 @@
 """D028: mixed precision, scheduler, dynamic padding, MoE 2 giai đoạn, lane và tổng hợp kết quả."""
+import contextlib
 import csv
+import io
 import json
 import os
 from pathlib import Path
@@ -15,7 +17,8 @@ import yaml
 
 from scripts import collect_runs, prepare_english_data, run_lanes
 from scripts.run_group import run_group
-from src.analysis.aggregate import aggregate, collect_runs as collect_artifacts, latex_table, markdown_table
+from src.analysis.aggregate import (aggregate, collect_runs as collect_artifacts, latex_table,
+                                    main as aggregate_main, markdown_table)
 from src.data.loader import prepare_data
 from src.models.factory import build_model, validate_model_config
 from src.training import engine
@@ -234,6 +237,21 @@ class TestLanes(unittest.TestCase):
         self.assertIn("--no-evaluate-test", bench)
         self.assertIn(f"training.smoke.max_train_samples={run_lanes.BENCH_TRAIN_SAMPLES}", bench)
 
+    def test_missing_model_access_stops_before_any_lane_starts(self):
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.dict(os.environ, {"RUNS_DIR": str(Path(directory) / "runs")}), \
+                patch("huggingface_hub.snapshot_download", side_effect=PermissionError("gated")) as download, \
+                patch("scripts.run_lanes.subprocess.run") as run:
+            with self.assertRaisesRegex(PermissionError, "gated"):
+                run_lanes.main(["--lanes", "d1", "--mode", "full", "--gpus", "1"])
+            run.assert_not_called()
+            download.side_effect = None
+            run.return_value.returncode = 0
+            with patch("scripts.run_lanes.prepare_data"):
+                self.assertEqual(run_lanes.main(["--lanes", "d1", "--mode", "full", "--gpus", "1"]), 0)
+            self.assertEqual(download.call_args.args[0], "vinai/phobert-base")
+            self.assertEqual(run.call_args.kwargs["env"]["HF_HUB_OFFLINE"], "1")
+
     def test_d029_sweep_lanes_change_only_learning_rates(self):
         sweep = sorted((ROOT / "configs/groups/d029").glob("*.yaml"))
         self.assertEqual([path.stem for path in sweep], ["a0", "a1", "b0", "b1"])
@@ -354,6 +372,8 @@ class TestResults(unittest.TestCase):
                     "started_at": run_id}
         if init:
             manifest["initial_checkpoint"] = init
+            (path / "resolved_config.yaml").write_text(yaml.safe_dump(
+                {"dataset": {}, "model": {}, "routing": {}, "training": {"initial_checkpoint": init}}))
         (path / "manifest.json").write_text(json.dumps(manifest))
         (path / "summary.json").write_text(json.dumps({"validation": {"macro_f1": val}, "best_epoch": 1}))
         (path / "evaluation").mkdir()
@@ -373,6 +393,51 @@ class TestResults(unittest.TestCase):
             grouped = aggregate(rows)
             self.assertIn("| mnli | exp-041 | moe | two_stage | 1 | 0.8000 | 0.7000 | 0.1000 |", markdown_table(grouped))
             self.assertIn(r"two\_stage", latex_table(grouped))
+
+    def test_two_stage_seeds_group_despite_different_checkpoint_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for seed in (42, 43):
+                path = self.make_run(root, f"run-{seed}", init=f"/runs/stage1-{seed}/best.safetensors")
+                manifest = json.loads((path / "manifest.json").read_text())
+                manifest.update(seed=seed, config_fingerprint=f"hash-{seed}")
+                (path / "manifest.json").write_text(json.dumps(manifest))
+            grouped = aggregate(collect_artifacts(root))
+            self.assertEqual([(row["seeds"], row["validation_n"]) for row in grouped], [("42,43", 2)])
+
+    def test_duplicate_seed_is_listed_and_can_be_excluded(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.make_run(root / "runs", "run-100", val=.1)
+            self.make_run(root / "runs", "run-101", val=.8)
+            argv = ["--runs-dir", str(root / "runs"), "--output-dir", str(root / "out")]
+            with self.assertRaisesRegex(ValueError, "run-100, run-101"):
+                aggregate_main(argv)
+            aggregate_main([*argv, "--exclude", "run-100"])
+            summary = list(csv.DictReader((root / "out/summary.csv").read_text(encoding="utf-8").splitlines()))
+            self.assertEqual([row["validation_mean_macro_f1"] for row in summary], ["0.8"])
+            runs = list(csv.DictReader((root / "out/runs.csv").read_text(encoding="utf-8").splitlines()))
+            self.assertEqual([(row["run_id"], row["excluded"]) for row in runs], [("run-100", "True"), ("run-101", "")])
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                aggregate_main([*argv, "--exclude", "run-999"])
+
+    def test_merge_tracker_keeps_finished_rows_and_fills_blanks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            base = {**dict.fromkeys(FIELDS, ""), "run_id": "run-100", "experiment_id": "exp-041", "profile": "full"}
+            current = {**base, "status": "final", "verification": "verified", "val_macro_f1": "0.9"}
+            incoming = {**base, "status": "failed", "verification": "unverified", "val_macro_f1": "0.1",
+                        "test_macro_f1": "0.7"}
+            planned = {**base, "run_id": "run-101", "status": "planned"}
+            done = {**planned, "status": "completed", "val_macro_f1": "0.8"}
+            for name, rows in (("tracker.csv", [current, planned]), ("source.csv", [incoming, done])):
+                with (root / name).open("w", newline="", encoding="utf-8") as stream:
+                    writer = csv.DictWriter(stream, fieldnames=FIELDS)
+                    writer.writeheader()
+                    writer.writerows(rows)
+            collect_runs.merge_tracker([root / "source.csv"], root / "tracker.csv")
+            rows = list(csv.DictReader((root / "tracker.csv").read_text(encoding="utf-8").splitlines()))
+            self.assertEqual(rows, [{**current, "test_macro_f1": "0.7"}, done])
 
     def test_collect_copies_full_runs_merges_tracker_and_detects_collisions(self):
         with tempfile.TemporaryDirectory() as directory:

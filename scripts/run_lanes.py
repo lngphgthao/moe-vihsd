@@ -6,8 +6,9 @@ Usage:
     python scripts/run_lanes.py --lanes b1 --mode full   # chạy lại một lane cụ thể
     python scripts/run_lanes.py --group-set d029 --account A --mode full   # sweep LR head (D029)
 
-Mỗi lane là ``configs/groups/<group-set>/<lane>.yaml`` (mặc định ``d028``). Trước khi train, script chuẩn bị
-hoặc kiểm tra dữ liệu tiếng Anh theo manifest. Smoke ghi vào ``$RUNS_DIR_smoke``,
+Mỗi lane là ``configs/groups/<group-set>/<lane>.yaml`` (mặc định ``d028``). Trước khi train, script
+tải sẵn backbone (dừng ngay nếu thiếu quyền truy cập) và tạo hoặc kiểm tra dữ liệu tiếng Anh theo
+manifest; các lane sau đó đọc model từ cache, không gọi Hugging Face Hub. Smoke ghi vào ``$RUNS_DIR_smoke``,
 tắt W&B và tự cấp ID mới; full dùng ID trong group, chạy test sau mỗi run,
 và tiếp tục các entry độc lập khi một run lỗi. Mỗi lane có log riêng.
 """
@@ -27,6 +28,8 @@ from src.utils import load_config
 GROUP_ROOT = ROOT / "configs/groups"
 DEFAULT_GROUP_SET = "d028"
 PREPARED = {"mnli", "anli", "sst2"}
+# Weights của framework khác, pipeline PyTorch không đọc.
+UNUSED_WEIGHTS = ["*.h5", "*.msgpack", "*.ot", "*.onnx", "*.tflite"]
 BENCH_TRAIN_SAMPLES = 3200
 BENCH_EVAL_SAMPLES = 512
 # Kaggle cắt session ở 12 giờ; chừa thời gian cài đặt, test cuối, aggregate và lưu output.
@@ -58,6 +61,19 @@ def lane_datasets(lanes, group_set=DEFAULT_GROUP_SET):
     return sorted(datasets)
 
 
+def lane_backbones(lanes, group_set=DEFAULT_GROUP_SET):
+    """Các cặp (repo, revision) mà model và tokenizer của lane cần."""
+    backbones = set()
+    for lane in lanes:
+        group_path = lane_dir(group_set) / f"{lane}.yaml"
+        for entry in load_config(group_path)["runs"]:
+            config = load_config((group_path.parent / entry["config"]).resolve())
+            model, revision = config["model"], config["model"].get("revision")
+            backbones |= {(model["backbone"], revision),
+                          (model["backbone"], config["dataset"].get("tokenizer_revision") or revision)}
+    return sorted(backbones, key=str)
+
+
 def lane_command(lane, mode, group_set=DEFAULT_GROUP_SET):
     command = [sys.executable, "scripts/run_group.py", "--group-config", str(lane_dir(group_set) / f"{lane}.yaml")]
     if mode == "smoke":
@@ -70,6 +86,14 @@ def lane_command(lane, mode, group_set=DEFAULT_GROUP_SET):
                           "--set", f"training.smoke.max_train_samples={BENCH_TRAIN_SAMPLES}",
                           "--set", f"training.smoke.max_eval_samples={BENCH_EVAL_SAMPLES}"]
     return command + ["--no-smoke-test", "--continue-on-error"]
+
+
+def prepare_models(backbones):
+    """Tải trước khi chiếm GPU: thiếu HF_TOKEN hoặc quyền truy cập thì lỗi ngay ở đây."""
+    from huggingface_hub import snapshot_download
+    for name, revision in backbones:
+        print(f"Downloading or checking {name}@{revision or 'main'}", flush=True)
+        snapshot_download(name, revision=revision, ignore_patterns=UNUSED_WEIGHTS)
 
 
 def prepare_data(datasets):
@@ -114,6 +138,7 @@ def main(argv=None):
         for lane in lanes:
             print(lane, " ".join(lane_command(lane, args.mode, group_set)))
         return 0
+    prepare_models(lane_backbones(lanes, group_set))
     prepare_data(datasets)
     runs_dir.mkdir(parents=True, exist_ok=True)
 
@@ -122,7 +147,8 @@ def main(argv=None):
     statuses = {}
 
     def run_slot(slot, queue):
-        env = {**os.environ, "RUNS_DIR": str(runs_dir), "PYTHONUNBUFFERED": "1"}
+        env = {**os.environ, "RUNS_DIR": str(runs_dir), "PYTHONUNBUFFERED": "1",
+               "HF_HUB_OFFLINE": "1"}
         if args.mode == "full":
             # engine dừng run đang chạy tại deadline; run_group không bắt đầu run mới khi sắp hết giờ.
             env["TRAIN_DEADLINE_UNIX"] = str(started + args.budget_hours * 3600)

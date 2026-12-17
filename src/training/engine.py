@@ -425,6 +425,7 @@ def run_training(config, config_path, overrides, run_id=None, *, tracker=None):
     from src.training.diagnostics import collect_model_diagnostics
     from src.utils import set_seed
     from src.utils.artifacts import RunArtifacts, TRACKER, now, sanitized, update_tracker, write_json
+    from src.utils.wandb_labels import run_labels
 
     validate_model_config(config["model"])
     if int(config["training"]["epochs"]) < 1:
@@ -489,8 +490,10 @@ def run_training(config, config_path, overrides, run_id=None, *, tracker=None):
             if config.get("logging", {}).get("use_wandb", False):
                 try:
                     import wandb
-                    wb = wandb.init(project=config["logging"]["project"], name=artifacts.run_id,
-                                    config=sanitized({**config, "run_id": artifacts.run_id}), dir=str(artifacts.path),
+                    wandb_config = {**config, "run_id": artifacts.run_id}
+                    name, group, tags = run_labels(wandb_config)
+                    wb = wandb.init(project=config["logging"]["project"], name=name, group=group, tags=tags,
+                                    config=sanitized(wandb_config), dir=str(artifacts.path),
                                     mode=config["logging"].get("mode", "online"))
                     artifacts.manifest["wandb_url"] = wb.url
                     artifacts.manifest["wandb_path"] = wb.path
