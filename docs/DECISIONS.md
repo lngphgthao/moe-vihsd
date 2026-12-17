@@ -1,5 +1,41 @@
 # Quyết định hiện hành
 
+## D049 — 2026-12-17: chốt ba câu hỏi nghiên cứu và đối chứng phân tách cho RQ2
+
+Người dùng chọn ngày 2026-12-17, sau khi rà soát phạm vi và kết quả 30 seed; chờ GVHD góp ý. Nội dung RQ ở
+`docs/THESIS_SPECIFICATION.md`, kế hoạch chạy ở `experiments/PLAN.md`.
+
+Bối cảnh (tính lại từ `experiments/KET_QUA_THEO_SEED_D047_D048.xlsx`, chưa đối chiếu W&B/artifact; điểm macro F1
+trên test, MoE + projection trừ head gốc, ghép cặp theo seed):
+
+| Ô | n | Hiệu số | CI 95% | TOST ±1 |
+|---|---|---|---|---|
+| ViHSD full FT | 30 | −0.16 | [−0.47, +0.16] | tương đương |
+| ViANLI full FT | 30 | −0.82 | [−1.29, −0.35] | không đạt; MoE thấp hơn (p = 0.0014) |
+| SST-2 full FT | 30 | +0.17 | [−0.08, +0.42] | tương đương |
+| MNLI full FT | 30 | +0.04 | [−0.05, +0.13] | tương đương |
+| ANLI full FT | 30 | −0.06 | [−0.35, +0.23] | tương đương |
+| ViHSD frozen | 30 | +2.13 | [+1.64, +2.62] | không đạt; MoE cao hơn |
+| ViANLI frozen | 25 | +1.96 | [+1.14, +2.78] | không đạt; validation chỉ +0.14 |
+
+Các hiệu số này trộn pooling, LR head, cấu trúc MLP, số tham số và routing. Ở seed 42, MoE dùng CLS trên ViHSD
+frozen (exp-167) đạt test 0.520 so với head gốc 0.534, gợi ý pooling đóng vai trò lớn; một seed chưa đủ kết luận.
+
+Quyết định:
+1. RQ2 dùng ba head cùng CLS, cùng projection và cùng LR head 1e-4 khi full FT: head gốc, MLP một expert H=2051
+   (cùng tổng tham số với MoE), MoE E=4 top-2. Config C1–C3 cũ (exp-107..112) không có projection nên không dùng.
+2. Dataset của RQ2: ViHSD và ViANLI là chính (có khác biệt cần giải thích, chi phí thấp); SST-2 là tập kiểm tra
+   trên tiếng Anh và RoBERTa. ANLI và MNLI cần khoảng 53 và 56 giờ GPU cho 15 seed nên chỉ phục vụ RQ1.
+3. Config mới exp-180..186, lane `d049`, `d049_sat` và `d049_colab` (run-1300..1539). Số seed cố định trước: ViHSD/ViANLI full FT 30 seed (42–71); SST-2 và ViHSD frozen 15 seed (42–56).
+   Không tăng seed theo kết quả. Báo cáo phải nêu các đợt trước đã tăng 10 → 15 → 30 seed sau khi xem số liệu.
+4. Top-1, ReLU và two-stage không chạy thêm; báo cáo ở phần khám phá hoặc bổ sung.
+5. Phân loại dataset theo ba mức kích thước (mốc 10.000 và 100.000 mẫu train) và ba mức độ khó (điểm chuẩn hóa của
+   head gốc, mốc 0.40 và 0.75); định nghĩa và bảng ở `docs/THESIS_SPECIFICATION.md`. So với D028, ViHSD và SST-2
+   chuyển từ nhỏ sang trung bình. Ngưỡng đặt sau khi thấy số liệu nên chỉ dùng để mô tả.
+6. Lane D049 đặt `keep_checkpoints: false`: xóa best checkpoint sau khi đã ghi kết quả test, vì một phiên tới 66 run,
+   mỗi checkpoint khoảng 0.5 GB, sẽ vượt 20 GB của `/kaggle/working`. Đây là ngoại lệ của quy tắc giữ checkpoint; vẫn giữ
+   manifest, config, metrics, diagnostics và dự đoán test. Muốn dùng lại trọng số phải train lại.
+
 ## D048 — 2026-12-16: chạy lại 32 run PhoBERT lỗi 401 của tài khoản A (D045 và D046)
 
 Bối cảnh: phiên tài khoản A của D045 (version 73) và D046 (version 74) thiếu secret `HF_TOKEN`, nên mọi run PhoBERT báo 401 GatedRepoError khi tải `vinai/phobert-base` (B và C có token, không lỗi). Mỗi bộ có 14 run lỗi và 2 run stage 2 bị bỏ qua vì stage 1 lỗi; các run MNLI, ANLI và SST-2 (roberta-base) của A vẫn hoàn tất. Lỗi bench d047 của B và C không phải lỗi run: bảng `estimate_lanes.py` mặc định ước lượng mọi lane trong khi mỗi tài khoản chỉ bench hai lane của mình.

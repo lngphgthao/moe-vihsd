@@ -1,0 +1,25 @@
+# D049 (RQ2), d049_colab lane f05: khoảng 1.5 giờ. Mọi head của một seed chạy liền nhau, nên dừng sớm vẫn còn các cặp seed đầy đủ.
+# Chạy bằng notebooks/colab_free_lane.ipynb, một GPU; W&B offline để không phải chia sẻ API key. Test chỉ để báo cáo.
+evaluate_test: true
+keep_checkpoints: false
+overrides:
+  logging.mode: offline
+runs:
+  - run_id: run-1444
+    config: ../../experiments/vihsd/exp-181.yaml
+    seed: 60
+  - run_id: run-1445
+    config: ../../experiments/vihsd/exp-183.yaml
+    seed: 60
+  - run_id: run-1446
+    config: ../../experiments/vihsd/exp-165.yaml
+    seed: 60
+  - run_id: run-1447
+    config: ../../experiments/vihsd/exp-181.yaml
+    seed: 61
+  - run_id: run-1448
+    config: ../../experiments/vihsd/exp-183.yaml
+    seed: 61
+  - run_id: run-1449
+    config: ../../experiments/vihsd/exp-165.yaml
+    seed: 61

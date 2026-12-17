@@ -4,6 +4,7 @@ Entry có thể đặt ``name`` và ``init_from: <name>``: entry sau được kh
 best checkpoint của entry trước trong cùng lần gọi (MoE 2 giai đoạn, D028).
 ``evaluate_test: true`` trong group hoặc ``--evaluate-test`` chạy test ngay sau
 mỗi full run hoàn thành; test chỉ để báo cáo, không dùng chọn cấu hình.
+``keep_checkpoints: false`` trong group xóa best checkpoint sau khi đã có kết quả test (D049).
 """
 import argparse
 import json
@@ -57,6 +58,9 @@ def run_group(group_path, smoke_test=None, *, tracker=TRACKER, set_overrides=Non
     set_overrides = set_overrides or []
     if evaluate_test is None:
         evaluate_test = bool(group.get("evaluate_test", False))
+    keep_checkpoints = bool(group.get("keep_checkpoints", True))
+    if not keep_checkpoints and any(entry.get("init_from") is not None for entry in group.get("runs", [])):
+        raise ValueError("keep_checkpoints: false cannot be combined with init_from")
     planned = []
     ids = set()
     names = set()
@@ -139,6 +143,8 @@ def run_group(group_path, smoke_test=None, *, tracker=TRACKER, set_overrides=Non
                 completed[entry["name"]] = (run_dir, config["experiment_id"])
             if evaluate_test:
                 evaluate_completed_run(run_dir, config, tracker)
+                if not keep_checkpoints and (run_dir / "evaluation/test.json").is_file():
+                    (run_dir / "checkpoints/best.safetensors").unlink()
         except Exception as error:
             if not continue_on_error:
                 raise

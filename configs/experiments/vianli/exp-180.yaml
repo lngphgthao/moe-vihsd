@@ -1,0 +1,5 @@
+# D049 (RQ2): head gốc ViANLI full FT, LR head 1e-4 như MoE; khác exp-050 chỉ ở LR head.
+base_config: exp-050.yaml
+experiment_id: exp-180
+training:
+  head_learning_rate: 1.0e-04

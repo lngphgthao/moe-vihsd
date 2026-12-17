@@ -1,0 +1,11 @@
+# D049 (RQ2): một MLP (E=1, H=2051) cùng tổng tham số head với MoE của exp-185, pooling CLS, SST-2 full FT; coef 0 vì balance loss là hằng số khi E=1.
+base_config: exp-185.yaml
+experiment_id: exp-186
+model:
+  head:
+    num_experts: 1
+    expert_hidden_dim: 2051
+    router:
+      top_k: 1
+routing:
+  balance_loss_coef: 0.0

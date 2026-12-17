@@ -1,0 +1,104 @@
+# D049 (RQ2), d049 lane a1: khoảng 3.6 giờ. Mọi head của một seed chạy liền nhau, nên dừng sớm vẫn còn các cặp seed đầy đủ.
+# Checkpoint bị xóa sau khi test xong để không vượt 20 GB của /kaggle/working. Test chỉ để báo cáo.
+evaluate_test: true
+keep_checkpoints: false
+runs:
+  - run_id: run-1333
+    config: ../../experiments/vianli/exp-180.yaml
+    seed: 61
+  - run_id: run-1334
+    config: ../../experiments/vianli/exp-182.yaml
+    seed: 61
+  - run_id: run-1335
+    config: ../../experiments/vianli/exp-166.yaml
+    seed: 61
+  - run_id: run-1336
+    config: ../../experiments/vianli/exp-180.yaml
+    seed: 62
+  - run_id: run-1337
+    config: ../../experiments/vianli/exp-182.yaml
+    seed: 62
+  - run_id: run-1338
+    config: ../../experiments/vianli/exp-166.yaml
+    seed: 62
+  - run_id: run-1339
+    config: ../../experiments/vianli/exp-180.yaml
+    seed: 63
+  - run_id: run-1340
+    config: ../../experiments/vianli/exp-182.yaml
+    seed: 63
+  - run_id: run-1341
+    config: ../../experiments/vianli/exp-166.yaml
+    seed: 63
+  - run_id: run-1342
+    config: ../../experiments/vianli/exp-180.yaml
+    seed: 64
+  - run_id: run-1343
+    config: ../../experiments/vianli/exp-182.yaml
+    seed: 64
+  - run_id: run-1344
+    config: ../../experiments/vianli/exp-166.yaml
+    seed: 64
+  - run_id: run-1345
+    config: ../../experiments/vianli/exp-180.yaml
+    seed: 65
+  - run_id: run-1346
+    config: ../../experiments/vianli/exp-182.yaml
+    seed: 65
+  - run_id: run-1347
+    config: ../../experiments/vianli/exp-166.yaml
+    seed: 65
+  - run_id: run-1348
+    config: ../../experiments/vianli/exp-180.yaml
+    seed: 66
+  - run_id: run-1349
+    config: ../../experiments/vianli/exp-182.yaml
+    seed: 66
+  - run_id: run-1350
+    config: ../../experiments/vianli/exp-166.yaml
+    seed: 66
+  - run_id: run-1351
+    config: ../../experiments/vianli/exp-180.yaml
+    seed: 67
+  - run_id: run-1352
+    config: ../../experiments/vianli/exp-182.yaml
+    seed: 67
+  - run_id: run-1353
+    config: ../../experiments/vianli/exp-166.yaml
+    seed: 67
+  - run_id: run-1354
+    config: ../../experiments/vianli/exp-180.yaml
+    seed: 68
+  - run_id: run-1355
+    config: ../../experiments/vianli/exp-182.yaml
+    seed: 68
+  - run_id: run-1356
+    config: ../../experiments/vianli/exp-166.yaml
+    seed: 68
+  - run_id: run-1357
+    config: ../../experiments/vianli/exp-180.yaml
+    seed: 69
+  - run_id: run-1358
+    config: ../../experiments/vianli/exp-182.yaml
+    seed: 69
+  - run_id: run-1359
+    config: ../../experiments/vianli/exp-166.yaml
+    seed: 69
+  - run_id: run-1360
+    config: ../../experiments/vianli/exp-180.yaml
+    seed: 70
+  - run_id: run-1361
+    config: ../../experiments/vianli/exp-182.yaml
+    seed: 70
+  - run_id: run-1362
+    config: ../../experiments/vianli/exp-166.yaml
+    seed: 70
+  - run_id: run-1363
+    config: ../../experiments/vianli/exp-180.yaml
+    seed: 71
+  - run_id: run-1364
+    config: ../../experiments/vianli/exp-182.yaml
+    seed: 71
+  - run_id: run-1365
+    config: ../../experiments/vianli/exp-166.yaml
+    seed: 71

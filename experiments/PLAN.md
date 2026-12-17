@@ -1,5 +1,92 @@
 # Kế hoạch thực nghiệm hiện hành
 
+## D049 — phân tách nguồn gốc khác biệt cho RQ2 (ưu tiên hiện tại, 2026-12-17)
+
+Trạng thái 2026-12-17: đã tạo config exp-180..186 và lane (run-1300..1539); chưa chạy GPU, chưa đối chiếu run ID với W&B.
+
+### Điều kiện
+
+| Ký hiệu | Head | Pooling | ViANLI | ViHSD | SST-2 | ViHSD frozen |
+|---|---|---|---|---|---|---|
+| O | Head gốc, LR head như MoE | CLS | exp-050 + LR head 1e-4 (mới) | exp-053 + LR head 1e-4 (mới) | exp-064 (có sẵn) | exp-077 (có sẵn) |
+| D | MLP: E=1, top-1, H=2051, projection, coef 0 | CLS; frozen dùng mean | từ exp-166 (mới) | từ exp-165 (mới) | từ exp-176, CLS (mới) | từ exp-158 (mới) |
+| M-cls | MoE E=4 top-2 + projection | CLS | exp-166 | exp-165 | từ exp-176, CLS (mới) | exp-167 |
+| M-mean | MoE E=4 top-2 + projection | mean | exp-164 (có sẵn) | exp-161 (có sẵn) | exp-176 (có sẵn) | exp-158 (có sẵn) |
+
+Cần 7 config mới. D và MoE có cùng 3.746.823 tham số head (3 nhãn); router của D được đăng ký nhưng không học.
+
+### Phép so sánh, ghép cặp theo seed
+
+| Câu hỏi | Full FT | ViHSD frozen |
+|---|---|---|
+| **Routing nhiều expert so với một MLP cùng tham số (phép so chính)** | M-cls − D | M-mean − D |
+| Cả khối MoE so với head gốc, cùng pooling và LR head | M-cls − O | M-cls − O |
+| Pooling | M-mean − M-cls | M-mean − M-cls |
+| LR head của head gốc (ViHSD, ViANLI) | O − exp-053/050 | không có |
+
+Phép so chính thay cả khối nhiều expert có routing bằng một MLP; nó không tách riêng routing học được với việc
+trung bình hai expert.
+
+### Lượt chạy và chi phí
+
+| Thứ tự | Ô | Điều kiện cần chạy | Seed | Run | Giờ GPU ước tính |
+|---|---|---|---|---|---|
+| 1 | ViANLI full FT | O, D, M-cls | 42–71 | 90 | 9 |
+| 2 | ViHSD full FT | O, D, M-cls | 42–71 | 90 | 21 |
+| 3 | ViHSD frozen | D, M-cls | 42–56 | 30 | 13 |
+| 4 | SST-2 full FT | D, M-cls | 42–56 | 30 | 7 |
+
+Tổng 240 run, khoảng 50 giờ GPU, tức khoảng 25 giờ quota khi một phiên dùng hai GPU. Ước tính theo thời gian
+mỗi run đã đo: ViANLI 6 phút, ViHSD 14 phút, SST-2 13 phút, ViHSD frozen 25 phút. Thiếu quota thì bỏ từ
+thứ tự 4 ngược lên; không cắt bớt seed của một điều kiện trong cùng ô. Seed 42 của exp-165/166/167 chạy lại để
+các điều kiện mới cùng commit. Các điều kiện có sẵn chạy ở commit cũ; nêu trong phần hạn chế.
+
+### Phân tích, cố định trước khi chạy
+
+- Metric chính: macro F1 trên test, vì validation đã dùng chọn checkpoint; báo cáo validation cạnh bên. Test đã
+  được xem ở các đợt trước nên đây không phải tập test giữ kín.
+- Mỗi phép so: hiệu số trung bình, sample SD, CI 95% paired t, TOST ±1 điểm. Phép so chính có bốn ô, hiệu chỉnh
+  Holm; các phép so còn lại là mô tả.
+- Diễn giải phép so chính: CI 95% (chưa hiệu chỉnh) nằm trên 0 và p sau Holm < 0.05 → nhiều expert có đóng góp trong ô đó; TOST
+  đạt → không có lợi ích quá 1 điểm so với MLP cùng tham số; còn lại → chưa kết luận.
+
+### Phân tích không cần train
+
+1. Tải lại artifact Kaggle (không có trên máy hiện tại), đối chiếu file Excel với `summary.json` và
+   `evaluation/test.json`; gộp D040–D048 vào tracker và cập nhật RESULTS.
+2. ViHSD: 746/6680 mẫu test trùng văn bản với train sau khi chuẩn hóa NFC, chữ thường, `_` thành khoảng trắng và
+   gộp khoảng trắng. Tính thêm F1 trên phần không trùng từ `predictions.json`.
+3. ViANLI và ViHSD: bootstrap theo mẫu test kết hợp seed, vì CI theo seed chưa tính dao động do chọn mẫu test.
+4. RQ3: tổng hợp tải, entropy, NMI và F1 theo lớp từ diagnostics đã có.
+
+### Trước khi chạy
+
+GVHD góp ý RQ và danh sách ô → kiểm tra run-1300..1539 chưa có trên W&B → bench lane `check` → chạy theo lịch.
+
+### Lịch chạy tuần 17–20/12/2026
+
+Config mới: exp-180/181 (O, ViANLI/ViHSD), exp-182/183/186 (D, ViANLI/ViHSD/SST-2, CLS), exp-184 (D, ViHSD frozen,
+mean), exp-185 (M-cls, SST-2). Mỗi phiên Kaggle chạy hai lane, mỗi lane một GPU; hai lane được cân để kết thúc gần nhau.
+
+| Khi nào | Tài khoản | `GROUP_SET` | Nội dung | Run ID | Giờ phiên ước tính | `BUDGET_HOURS` |
+|---|---|---|---|---|---|---|
+| Trước, trên Colab Pro | — | `d049`, lane `check` | Bench 10 điều kiện | tự cấp | khoảng 0.5 | — |
+| Trước 7:00 thứ Bảy 19/12 | A (5 giờ) | `d049` | ViANLI full FT, seed 50–71 | 1300–1365 | 3.8 | 4.7 |
+| Trước 7:00 thứ Bảy 19/12 | B (5 giờ) | `d049` | ViHSD full FT, seed 42–51 | 1366–1395 | 4.0 | 4.7 |
+| Trước 7:00 thứ Bảy 19/12 | C (2 giờ) | `d049` | ViANLI full FT, seed 42–49 | 1396–1419 | 1.5 | 1.75 |
+| Thứ Sáu 18/12 | 5 máy Colab Free | `d049_colab`, f01–f05 | ViHSD full FT, seed 52–61 (2 seed mỗi máy) | 1420–1449 | 1.7 | 2.5 |
+| Thứ Bảy 19/12, sau khi Colab reset | 5 máy Colab Free | `d049_colab`, f06–f10 | ViHSD full FT, seed 62–71 (2 seed mỗi máy) | 1450–1461, 1492–1500, 1517–1525 | 1.7 | 2.5 |
+| Sau 7:00 thứ Bảy 19/12 | A | `d049_sat` | SST-2 full FT, seed 42–56 | 1501–1516, 1526–1539 | 3.9 | 11.5 |
+| Sau 7:00 thứ Bảy 19/12 | B | `d049_sat` | ViHSD frozen, seed 42–56 | 1462–1491 | 6.9 | 11.5 |
+| Từ thứ Bảy 19/12 | C | — | Dự phòng: lane Colab bị ngắt, run lỗi | ID mới | — | — |
+
+Giờ phiên gồm khoảng 0.2 giờ cài đặt, tính từ 6.5 / 15 / 25 / 14 phút mỗi run ViANLI / ViHSD / ViHSD frozen / SST-2.
+Run dừng giữa chừng vì chạm `BUDGET_HOURS` vẫn có trạng thái completed và có test; loại các run có
+`time_budget.stopped_early=true` trong manifest khỏi phân tích và chạy lại bằng ID mới. Mọi phiên dùng cùng một commit.
+Colab Free chạy bằng `notebooks/colab_free_lane.ipynb`, tài khoản và `HF_TOKEN` của từng người chạy; W&B offline, artifact
+(không có checkpoint) chép sang Drive mỗi phút. Ba head của một seed luôn cùng một máy; khi báo cáo nêu rõ ViHSD chạy trên
+hai nền tảng. Gộp bằng `scripts/collect_runs.py`.
+
 ## D028 — so sánh head gốc và MoE theo use case, hạn 2026-12-17
 
 | Dataset | Backbone | Head gốc full FT | MoE full FT | MoE frozen | MoE 2 giai đoạn | Lane |

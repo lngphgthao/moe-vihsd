@@ -1,0 +1,50 @@
+# D049 (RQ2), d049 lane b1: khoảng 3.8 giờ. Mọi head của một seed chạy liền nhau, nên dừng sớm vẫn còn các cặp seed đầy đủ.
+# Checkpoint bị xóa sau khi test xong để không vượt 20 GB của /kaggle/working. Test chỉ để báo cáo.
+evaluate_test: true
+keep_checkpoints: false
+runs:
+  - run_id: run-1381
+    config: ../../experiments/vihsd/exp-181.yaml
+    seed: 47
+  - run_id: run-1382
+    config: ../../experiments/vihsd/exp-183.yaml
+    seed: 47
+  - run_id: run-1383
+    config: ../../experiments/vihsd/exp-165.yaml
+    seed: 47
+  - run_id: run-1384
+    config: ../../experiments/vihsd/exp-181.yaml
+    seed: 48
+  - run_id: run-1385
+    config: ../../experiments/vihsd/exp-183.yaml
+    seed: 48
+  - run_id: run-1386
+    config: ../../experiments/vihsd/exp-165.yaml
+    seed: 48
+  - run_id: run-1387
+    config: ../../experiments/vihsd/exp-181.yaml
+    seed: 49
+  - run_id: run-1388
+    config: ../../experiments/vihsd/exp-183.yaml
+    seed: 49
+  - run_id: run-1389
+    config: ../../experiments/vihsd/exp-165.yaml
+    seed: 49
+  - run_id: run-1390
+    config: ../../experiments/vihsd/exp-181.yaml
+    seed: 50
+  - run_id: run-1391
+    config: ../../experiments/vihsd/exp-183.yaml
+    seed: 50
+  - run_id: run-1392
+    config: ../../experiments/vihsd/exp-165.yaml
+    seed: 50
+  - run_id: run-1393
+    config: ../../experiments/vihsd/exp-181.yaml
+    seed: 51
+  - run_id: run-1394
+    config: ../../experiments/vihsd/exp-183.yaml
+    seed: 51
+  - run_id: run-1395
+    config: ../../experiments/vihsd/exp-165.yaml
+    seed: 51

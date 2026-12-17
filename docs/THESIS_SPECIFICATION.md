@@ -1,5 +1,7 @@
 # Phạm vi luận văn hiện hành
 
+**Cập nhật 2026-12-17 (D049):** câu hỏi nghiên cứu gồm RQ1–RQ3 ở mục dưới.
+
 **Cập nhật 2026-12-03 (D028):** phạm vi mở rộng theo hướng GVHD. So sánh head gốc
 và MoE head (E=4, top-2) trên cùng encoder, cùng dữ liệu, qua MNLI/ANLI (lớn),
 ViHSD/ViANLI/SST-2 (nhỏ/dễ), RoBERTa-base cho tiếng Anh, PhoBERT-base cho tiếng Việt.
@@ -27,9 +29,43 @@ Chọn đúng bản base gốc, không thay bằng base-v2. Model/tokenizer cùn
 
 ## Câu hỏi nghiên cứu
 
-1. MoE head so với head chuẩn backbone và head thay thế có chất lượng/độ ổn định ra sao?
-2. Scoring network, selection rule và số expert ảnh hưởng kết quả, chi phí và hành vi expert thế nào?
-3. Kết luận nhất quán giữa dataset và seed đến đâu, trong tài nguyên miễn phí thực có?
+Cập nhật 2026-12-17 (D049), thay ba câu hỏi của D013. Chờ GVHD góp ý.
+
+1. **RQ1 — Hiệu quả.** MoE head so với head gốc khác nhau thế nào về macro F1, theo chế độ huấn luyện
+   (full FT, đóng băng encoder) và theo loại dữ liệu? Full FT xét trên cả năm dataset; đóng băng encoder
+   chỉ so được hai head trên ViHSD và ViANLI vì ba tập tiếng Anh chưa có head gốc frozen. Two-stage là kết
+   quả bổ sung, chưa có head gốc two-stage làm đối chứng.
+2. **RQ2 — Nguồn gốc.** Phần khác biệt đến từ routing nhiều expert, hay từ pooling, LR head và số tham số?
+   Xét chính trên ViHSD và ViANLI, kiểm tra lại trên SST-2. MNLI và ANLI không thuộc RQ2.
+3. **RQ3 — Cơ chế.** Balance loss ảnh hưởng thế nào đến cách router chia tải và mức chuyên biệt của expert
+   theo lớp, và điều đó có đi kèm thay đổi F1 không? Chỉ kết luận ở mức mô tả.
+
+Chi phí (tham số, thời gian, bộ nhớ) là mục báo cáo kèm. Top-1 Switch, router ReLU và projection là phần
+khám phá, chủ yếu một seed. Năm dataset khác nhau đồng thời về quy mô, ngôn ngữ, encoder và số lớp, nên
+không quy khác biệt cho riêng quy mô hay độ khó. Hai head tương đương không có nghĩa routing không có tác
+dụng: hiệu ứng của pooling và routing có thể bù nhau; chỉ RQ2 phân tách được điều này.
+
+### Phân loại dataset theo kích thước và độ khó
+
+Cập nhật 2026-12-17 (D049), thay cách gọi lớn/nhỏ và dễ/khó của D028.
+
+- **Kích thước** theo số mẫu train: nhỏ < 10.000; trung bình 10.000–100.000; lớn > 100.000.
+- **Độ khó** theo điểm chuẩn hóa của head gốc full FT trên test, `(F1 − F1_ngẫu_nhiên) / (1 − F1_ngẫu_nhiên)`:
+  dễ ≥ 0.75; trung bình 0.40 đến < 0.75; khó < 0.40. F1 là macro F1 trung bình 30 seed. F1 ngẫu nhiên là macro F1
+  kỳ vọng xấp xỉ khi đoán đều các lớp, `mean_c 2·p_c·(1/C) / (p_c + 1/C)`, với p_c là tỉ lệ lớp c trên test. Không
+  dùng kết quả MoE để xếp loại.
+
+| Dataset | Mẫu train | Kích thước | F1 head gốc | F1 ngẫu nhiên | Điểm chuẩn hóa | Độ khó |
+|---|---|---|---|---|---|---|
+| ViANLI | 8.012 | nhỏ | 0.443 | 0.333 | 0.16 | khó |
+| ViHSD | 24.048 | trung bình | 0.653 | 0.248 | 0.54 | trung bình |
+| SST-2 | 65.349 | trung bình | 0.944 | 0.500 | 0.89 | dễ |
+| ANLI | 162.865 | lớn | 0.496 | 0.333 | 0.24 | khó |
+| MNLI | 382.702 | lớn | 0.877 | 0.333 | 0.82 | dễ |
+
+Ngưỡng là quy ước của đề tài, đặt sau khi đã thấy số liệu. Độ khó này gắn với encoder đang dùng (PhoBERT-base cho
+tiếng Việt, RoBERTa-base cho tiếng Anh), không phải độ khó tuyệt đối. Mỗi ô kích thước × độ khó có nhiều nhất một
+dataset và chưa có tập nhỏ mà dễ, nên phân loại chỉ dùng để mô tả.
 
 Implementation đợt đầu chỉ gồm original và MoE linear/top-k. LSTM/BiLSTM, router khác
 và dataset mở rộng được xem xét sau; chưa có kết quả hoặc lựa chọn cuối cho chúng.

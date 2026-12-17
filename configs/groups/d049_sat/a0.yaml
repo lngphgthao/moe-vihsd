@@ -1,0 +1,53 @@
+# D049 (RQ2), d049_sat lane a0: khoảng 3.7 giờ. Mọi head của một seed chạy liền nhau, nên dừng sớm vẫn còn các cặp seed đầy đủ.
+# Checkpoint bị xóa sau khi test xong để không vượt 20 GB của /kaggle/working. Test chỉ để báo cáo.
+evaluate_test: true
+keep_checkpoints: false
+runs:
+  - run_id: run-1501
+    config: ../../experiments/sst2/exp-186.yaml
+    seed: 42
+  - run_id: run-1502
+    config: ../../experiments/sst2/exp-185.yaml
+    seed: 42
+  - run_id: run-1503
+    config: ../../experiments/sst2/exp-186.yaml
+    seed: 43
+  - run_id: run-1504
+    config: ../../experiments/sst2/exp-185.yaml
+    seed: 43
+  - run_id: run-1505
+    config: ../../experiments/sst2/exp-186.yaml
+    seed: 44
+  - run_id: run-1506
+    config: ../../experiments/sst2/exp-185.yaml
+    seed: 44
+  - run_id: run-1507
+    config: ../../experiments/sst2/exp-186.yaml
+    seed: 45
+  - run_id: run-1508
+    config: ../../experiments/sst2/exp-185.yaml
+    seed: 45
+  - run_id: run-1509
+    config: ../../experiments/sst2/exp-186.yaml
+    seed: 46
+  - run_id: run-1510
+    config: ../../experiments/sst2/exp-185.yaml
+    seed: 46
+  - run_id: run-1511
+    config: ../../experiments/sst2/exp-186.yaml
+    seed: 47
+  - run_id: run-1512
+    config: ../../experiments/sst2/exp-185.yaml
+    seed: 47
+  - run_id: run-1513
+    config: ../../experiments/sst2/exp-186.yaml
+    seed: 48
+  - run_id: run-1514
+    config: ../../experiments/sst2/exp-185.yaml
+    seed: 48
+  - run_id: run-1515
+    config: ../../experiments/sst2/exp-186.yaml
+    seed: 49
+  - run_id: run-1516
+    config: ../../experiments/sst2/exp-185.yaml
+    seed: 49

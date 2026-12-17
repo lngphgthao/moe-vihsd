@@ -1,0 +1,5 @@
+# D049 (RQ2): head gốc ViHSD full FT, LR head 1e-4 như MoE; khác exp-053 chỉ ở LR head.
+base_config: exp-053.yaml
+experiment_id: exp-181
+training:
+  head_learning_rate: 1.0e-04

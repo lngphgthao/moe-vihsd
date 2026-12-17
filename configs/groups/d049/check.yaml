@@ -1,0 +1,32 @@
+# D049: mỗi config của RQ2 một lần, chỉ dùng với --mode smoke hoặc bench (run ID tự cấp); không chạy full.
+runs:
+  - run_id: auto
+    config: ../../experiments/vianli/exp-180.yaml
+    seed: 42
+  - run_id: auto
+    config: ../../experiments/vianli/exp-182.yaml
+    seed: 42
+  - run_id: auto
+    config: ../../experiments/vianli/exp-166.yaml
+    seed: 42
+  - run_id: auto
+    config: ../../experiments/vihsd/exp-181.yaml
+    seed: 42
+  - run_id: auto
+    config: ../../experiments/vihsd/exp-183.yaml
+    seed: 42
+  - run_id: auto
+    config: ../../experiments/vihsd/exp-165.yaml
+    seed: 42
+  - run_id: auto
+    config: ../../experiments/vihsd/exp-184.yaml
+    seed: 42
+  - run_id: auto
+    config: ../../experiments/vihsd/exp-167.yaml
+    seed: 42
+  - run_id: auto
+    config: ../../experiments/sst2/exp-186.yaml
+    seed: 42
+  - run_id: auto
+    config: ../../experiments/sst2/exp-185.yaml
+    seed: 42

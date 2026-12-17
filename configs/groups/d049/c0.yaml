@@ -1,0 +1,41 @@
+# D049 (RQ2), d049 lane c0: khoảng 1.3 giờ. Mọi head của một seed chạy liền nhau, nên dừng sớm vẫn còn các cặp seed đầy đủ.
+# Checkpoint bị xóa sau khi test xong để không vượt 20 GB của /kaggle/working. Test chỉ để báo cáo.
+evaluate_test: true
+keep_checkpoints: false
+runs:
+  - run_id: run-1396
+    config: ../../experiments/vianli/exp-180.yaml
+    seed: 42
+  - run_id: run-1397
+    config: ../../experiments/vianli/exp-182.yaml
+    seed: 42
+  - run_id: run-1398
+    config: ../../experiments/vianli/exp-166.yaml
+    seed: 42
+  - run_id: run-1399
+    config: ../../experiments/vianli/exp-180.yaml
+    seed: 43
+  - run_id: run-1400
+    config: ../../experiments/vianli/exp-182.yaml
+    seed: 43
+  - run_id: run-1401
+    config: ../../experiments/vianli/exp-166.yaml
+    seed: 43
+  - run_id: run-1402
+    config: ../../experiments/vianli/exp-180.yaml
+    seed: 44
+  - run_id: run-1403
+    config: ../../experiments/vianli/exp-182.yaml
+    seed: 44
+  - run_id: run-1404
+    config: ../../experiments/vianli/exp-166.yaml
+    seed: 44
+  - run_id: run-1405
+    config: ../../experiments/vianli/exp-180.yaml
+    seed: 45
+  - run_id: run-1406
+    config: ../../experiments/vianli/exp-182.yaml
+    seed: 45
+  - run_id: run-1407
+    config: ../../experiments/vianli/exp-166.yaml
+    seed: 45
