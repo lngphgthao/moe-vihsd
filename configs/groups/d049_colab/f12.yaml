@@ -1,4 +1,4 @@
-# D049 (RQ2), d049_sat lane a1: khoảng 3.3 giờ. Mọi head của một seed chạy liền nhau, nên dừng sớm vẫn còn các cặp seed đầy đủ.
+# D049 (RQ2), d049_colab lane f12: khoảng 3.3 giờ. Mọi head của một seed chạy liền nhau, nên dừng sớm vẫn còn các cặp seed đầy đủ.
 # Checkpoint bị xóa sau khi test xong để không vượt 20 GB của /kaggle/working. Test chỉ để báo cáo.
 evaluate_test: true
 keep_checkpoints: false

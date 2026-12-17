@@ -1,9 +1,7 @@
 # D049 (RQ2), d049_colab lane f10: khoảng 1.5 giờ. Mọi head của một seed chạy liền nhau, nên dừng sớm vẫn còn các cặp seed đầy đủ.
-# Chạy bằng notebooks/colab_free_lane.ipynb, một GPU; W&B offline để không phải chia sẻ API key. Test chỉ để báo cáo.
+# Cả f01-f10 gộp trong một phiên Kaggle T4 x2 (notebooks/d028_kaggle_lanes.ipynb, LANES). Test chỉ để báo cáo.
 evaluate_test: true
 keep_checkpoints: false
-overrides:
-  logging.mode: offline
 runs:
   - run_id: run-1520
     config: ../../experiments/vihsd/exp-181.yaml

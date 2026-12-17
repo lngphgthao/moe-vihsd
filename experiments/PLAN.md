@@ -74,18 +74,15 @@ mean), exp-185 (M-cls, SST-2). Mỗi phiên Kaggle chạy hai lane, mỗi lane m
 | Trước 7:00 thứ Bảy 19/12 | A (5 giờ) | `d049` | ViANLI full FT, seed 50–71 | 1300–1365 | 3.8 | 4.7 |
 | Trước 7:00 thứ Bảy 19/12 | B (5 giờ) | `d049` | ViHSD full FT, seed 42–51 | 1366–1395 | 4.0 | 4.7 |
 | Trước 7:00 thứ Bảy 19/12 | C (2 giờ) | `d049` | ViANLI full FT, seed 42–49 | 1396–1419 | 1.5 | 1.75 |
-| Thứ Sáu 18/12 | 5 máy Colab Free | `d049_colab`, f01–f05 | ViHSD full FT, seed 52–61 (2 seed mỗi máy) | 1420–1449 | 1.7 | 2.5 |
-| Thứ Bảy 19/12, sau khi Colab reset | 5 máy Colab Free | `d049_colab`, f06–f10 | ViHSD full FT, seed 62–71 (2 seed mỗi máy) | 1450–1461, 1492–1500, 1517–1525 | 1.7 | 2.5 |
-| Sau 7:00 thứ Bảy 19/12 | A | `d049_sat` | SST-2 full FT, seed 42–56 | 1501–1516, 1526–1539 | 3.9 | 11.5 |
+| Tối thứ Năm 17/12 | Tài khoản có thêm 15 giờ nhờ liên kết Colab Pro | `d049_colab`, f01–f12 | ViHSD full FT, seed 52–71; rồi SST-2 full FT, seed 42–56 | 1420–1461, 1492–1539 | 10.3–11.2 | 11.5 |
 | Sau 7:00 thứ Bảy 19/12 | B | `d049_sat` | ViHSD frozen, seed 42–56 | 1462–1491 | 6.9 | 11.5 |
-| Từ thứ Bảy 19/12 | C | — | Dự phòng: lane Colab bị ngắt, run lỗi | ID mới | — | — |
+| Từ thứ Bảy 19/12 | A, C | — | Dự phòng: run lỗi hoặc bị dừng sớm | ID mới | — | — |
 
 Giờ phiên gồm khoảng 0.2 giờ cài đặt, tính từ 6.5 / 15 / 25 / 14 phút mỗi run ViANLI / ViHSD / ViHSD frozen / SST-2.
 Run dừng giữa chừng vì chạm `BUDGET_HOURS` vẫn có trạng thái completed và có test; loại các run có
 `time_budget.stopped_early=true` trong manifest khỏi phân tích và chạy lại bằng ID mới. Mọi phiên dùng cùng một commit.
-Colab Free chạy bằng `notebooks/colab_free_lane.ipynb`, tài khoản và `HF_TOKEN` của từng người chạy; W&B offline, artifact
-(không có checkpoint) chép sang Drive mỗi phút. Ba head của một seed luôn cùng một máy; khi báo cáo nêu rõ ViHSD chạy trên
-hai nền tảng. Gộp bằng `scripts/collect_runs.py`.
+Lane f01–f10 ban đầu dành cho Colab Free, nay gộp cùng SST-2 (f11, f12, chạy cuối) vào một phiên Kaggle; `notebooks/colab_free_lane.ipynb` chỉ để dự phòng.
+Lane đã từng bắt đầu trên Colab phải bỏ khỏi `LANES` để không trùng run ID.
 
 ## D028 — so sánh head gốc và MoE theo use case, hạn 2026-12-17
 
