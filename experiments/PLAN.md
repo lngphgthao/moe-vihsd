@@ -2,7 +2,8 @@
 
 ## D049 — phân tách nguồn gốc khác biệt cho RQ2 (ưu tiên hiện tại, 2026-12-17)
 
-Trạng thái 2026-12-17: đã tạo config exp-180..186 và lane (run-1300..1539); chưa chạy GPU, chưa đối chiếu run ID với W&B.
+Trạng thái 2026-12-23: 210 run full FT đã chạy ngày 17/12 (version 83–86), chưa đối chiếu artifact; 30 run ViHSD frozen
+(`d049_sat`, run-1462..1491) đẩy ngày 23/12 (version 91). Đợt tiếp theo: D050 trong `docs/DECISIONS.md`.
 
 ### Điều kiện
 

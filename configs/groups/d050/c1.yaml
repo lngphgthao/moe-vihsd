@@ -1,0 +1,68 @@
+# D050, lane c1: khoảng 5.3 giờ. Mọi head của một seed chạy liền nhau, nên dừng sớm vẫn còn các cặp seed đầy đủ.
+# Checkpoint bị xóa sau khi test xong để không vượt 20 GB của /kaggle/working. Test chỉ để báo cáo.
+evaluate_test: true
+keep_checkpoints: false
+runs:
+  - run_id: run-1654
+    config: ../../experiments/vihsd/exp-188.yaml
+    seed: 50
+  - run_id: run-1655
+    config: ../../experiments/vihsd/exp-190.yaml
+    seed: 50
+  - run_id: run-1656
+    config: ../../experiments/vihsd/exp-192.yaml
+    seed: 50
+  - run_id: run-1657
+    config: ../../experiments/vihsd/exp-188.yaml
+    seed: 51
+  - run_id: run-1658
+    config: ../../experiments/vihsd/exp-190.yaml
+    seed: 51
+  - run_id: run-1659
+    config: ../../experiments/vihsd/exp-192.yaml
+    seed: 51
+  - run_id: run-1660
+    config: ../../experiments/vihsd/exp-188.yaml
+    seed: 52
+  - run_id: run-1661
+    config: ../../experiments/vihsd/exp-190.yaml
+    seed: 52
+  - run_id: run-1662
+    config: ../../experiments/vihsd/exp-192.yaml
+    seed: 52
+  - run_id: run-1663
+    config: ../../experiments/vihsd/exp-188.yaml
+    seed: 53
+  - run_id: run-1664
+    config: ../../experiments/vihsd/exp-190.yaml
+    seed: 53
+  - run_id: run-1665
+    config: ../../experiments/vihsd/exp-192.yaml
+    seed: 53
+  - run_id: run-1666
+    config: ../../experiments/vihsd/exp-188.yaml
+    seed: 54
+  - run_id: run-1667
+    config: ../../experiments/vihsd/exp-190.yaml
+    seed: 54
+  - run_id: run-1668
+    config: ../../experiments/vihsd/exp-192.yaml
+    seed: 54
+  - run_id: run-1669
+    config: ../../experiments/vihsd/exp-188.yaml
+    seed: 55
+  - run_id: run-1670
+    config: ../../experiments/vihsd/exp-190.yaml
+    seed: 55
+  - run_id: run-1671
+    config: ../../experiments/vihsd/exp-192.yaml
+    seed: 55
+  - run_id: run-1672
+    config: ../../experiments/vihsd/exp-188.yaml
+    seed: 56
+  - run_id: run-1673
+    config: ../../experiments/vihsd/exp-190.yaml
+    seed: 56
+  - run_id: run-1674
+    config: ../../experiments/vihsd/exp-192.yaml
+    seed: 56

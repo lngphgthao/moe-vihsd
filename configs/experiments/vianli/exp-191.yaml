@@ -1,0 +1,6 @@
+# D050 (RQ2): MLP một expert (H=2051) ViANLI full FT với masked mean; khác exp-182 chỉ ở pooling.
+base_config: exp-182.yaml
+experiment_id: exp-191
+model:
+  head:
+    pooling: mean

@@ -1,0 +1,77 @@
+# D050, lane c0: khoảng 6.0 giờ. Mọi head của một seed chạy liền nhau, nên dừng sớm vẫn còn các cặp seed đầy đủ.
+# Checkpoint bị xóa sau khi test xong để không vượt 20 GB của /kaggle/working. Test chỉ để báo cáo.
+evaluate_test: true
+keep_checkpoints: false
+runs:
+  - run_id: run-1630
+    config: ../../experiments/vihsd/exp-188.yaml
+    seed: 42
+  - run_id: run-1631
+    config: ../../experiments/vihsd/exp-190.yaml
+    seed: 42
+  - run_id: run-1632
+    config: ../../experiments/vihsd/exp-192.yaml
+    seed: 42
+  - run_id: run-1633
+    config: ../../experiments/vihsd/exp-188.yaml
+    seed: 43
+  - run_id: run-1634
+    config: ../../experiments/vihsd/exp-190.yaml
+    seed: 43
+  - run_id: run-1635
+    config: ../../experiments/vihsd/exp-192.yaml
+    seed: 43
+  - run_id: run-1636
+    config: ../../experiments/vihsd/exp-188.yaml
+    seed: 44
+  - run_id: run-1637
+    config: ../../experiments/vihsd/exp-190.yaml
+    seed: 44
+  - run_id: run-1638
+    config: ../../experiments/vihsd/exp-192.yaml
+    seed: 44
+  - run_id: run-1639
+    config: ../../experiments/vihsd/exp-188.yaml
+    seed: 45
+  - run_id: run-1640
+    config: ../../experiments/vihsd/exp-190.yaml
+    seed: 45
+  - run_id: run-1641
+    config: ../../experiments/vihsd/exp-192.yaml
+    seed: 45
+  - run_id: run-1642
+    config: ../../experiments/vihsd/exp-188.yaml
+    seed: 46
+  - run_id: run-1643
+    config: ../../experiments/vihsd/exp-190.yaml
+    seed: 46
+  - run_id: run-1644
+    config: ../../experiments/vihsd/exp-192.yaml
+    seed: 46
+  - run_id: run-1645
+    config: ../../experiments/vihsd/exp-188.yaml
+    seed: 47
+  - run_id: run-1646
+    config: ../../experiments/vihsd/exp-190.yaml
+    seed: 47
+  - run_id: run-1647
+    config: ../../experiments/vihsd/exp-192.yaml
+    seed: 47
+  - run_id: run-1648
+    config: ../../experiments/vihsd/exp-188.yaml
+    seed: 48
+  - run_id: run-1649
+    config: ../../experiments/vihsd/exp-190.yaml
+    seed: 48
+  - run_id: run-1650
+    config: ../../experiments/vihsd/exp-192.yaml
+    seed: 48
+  - run_id: run-1651
+    config: ../../experiments/vihsd/exp-188.yaml
+    seed: 49
+  - run_id: run-1652
+    config: ../../experiments/vihsd/exp-190.yaml
+    seed: 49
+  - run_id: run-1653
+    config: ../../experiments/vihsd/exp-192.yaml
+    seed: 49

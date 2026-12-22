@@ -1,0 +1,6 @@
+# D050 (RQ3): như exp-188 nhưng ma trận router giữ nguyên giá trị khởi tạo ngẫu nhiên (LR router 0, weight decay 0).
+# Phép chiếu trước router vẫn học, nên chỉ ma trận router là cố định.
+base_config: exp-188.yaml
+experiment_id: exp-190
+training:
+  router_learning_rate: 0.0

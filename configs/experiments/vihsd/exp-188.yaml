@@ -1,0 +1,5 @@
+# D050 (RQ3): MoE CLS ViHSD full FT, tắt balance loss; khác exp-165 chỉ ở routing.balance_loss_coef.
+base_config: exp-165.yaml
+experiment_id: exp-188
+routing:
+  balance_loss_coef: 0.0

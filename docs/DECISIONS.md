@@ -1,5 +1,34 @@
 # Quyết định hiện hành
 
+## D050 — 2026-12-23: router học được, balance loss và pooling của MLP (RQ2, RQ3)
+
+Người dùng duyệt kế hoạch và cho dùng cả ba tài khoản ngày 2026-12-23. Toàn bộ 210 run full FT của D049 đã chạy ngày 17/12
+(version 83–86); 30 run ViHSD frozen (`d049_sat`) đẩy ngày 23/12 (version 91).
+
+Bối cảnh: D049 thay cả khối nhiều expert bằng một MLP, nên không tách routing học được với việc trung bình hai expert. Balance
+loss mới được so ở seed 42. Hiệu ứng pooling mới đo trên MoE. Kết quả sơ bộ của D049 đã được xem trước khi viết quyết định này.
+
+Quyết định:
+1. Config mới, mỗi config chỉ đổi một yếu tố (`tests/test_d050.py`):
+
+| Điều kiện | ViANLI | ViHSD | Khác với |
+|---|---|---|---|
+| MoE CLS, balance coef 0 | exp-187 | exp-188 | exp-166 / exp-165 |
+| Như trên, LR router 0 (ma trận router giữ giá trị khởi tạo) | exp-189 | exp-190 | exp-187 / exp-188 |
+| MLP một expert, masked mean | exp-191 | exp-192 | exp-182 / exp-183 |
+
+2. Seed cố định trước: ViANLI 42–71, ViHSD 42–56. Không tăng seed theo kết quả. ViANLI nhiều seed hơn vì SD hiệu số khoảng
+   1,2 điểm, so với khoảng 0,7 của ViHSD.
+3. Phép so chính. Họ D050-B: router học trừ router cố định (187 − 189, 188 − 190). Họ D050-C: MLP mean trừ MLP cls
+   (191 − 182, 192 − 183). Metric là macro F1 test, kèm validation; paired t, CI 95%, TOST ±1 điểm, Holm trong từng họ.
+   Balance 0,1 trừ 0 (F1, tải, NMI) chỉ mô tả.
+4. Lane `configs/groups/d050`: b0, b1 (ViANLI, acc2, khoảng 5,1 giờ) và c0, c1 (ViHSD, acc3, khoảng 6,2 giờ), run-1540..1674.
+   Smoke trước full. `keep_checkpoints: false` như D049.
+5. Chỉ chạy lại run lỗi hoặc `stopped_early`, bằng run ID mới.
+
+Giới hạn: phép chiếu trước router vẫn học, nên router cố định chỉ là ma trận router cố định. Các điều kiện đối chứng của D049
+chạy ở commit trước.
+
 ## D049 — 2026-12-17: chốt ba câu hỏi nghiên cứu và đối chứng phân tách cho RQ2
 
 Người dùng chọn ngày 2026-12-17, sau khi rà soát phạm vi và kết quả 30 seed; chờ GVHD góp ý. Nội dung RQ ở

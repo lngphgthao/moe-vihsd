@@ -1,0 +1,5 @@
+# D050 (RQ3): MoE CLS ViANLI full FT, tắt balance loss; khác exp-166 chỉ ở routing.balance_loss_coef.
+base_config: exp-166.yaml
+experiment_id: exp-187
+routing:
+  balance_loss_coef: 0.0
