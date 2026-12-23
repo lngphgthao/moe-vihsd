@@ -4,7 +4,8 @@ Entry có thể đặt ``name`` và ``init_from: <name>``: entry sau được kh
 best checkpoint của entry trước trong cùng lần gọi (MoE 2 giai đoạn, D028).
 ``evaluate_test: true`` trong group hoặc ``--evaluate-test`` chạy test ngay sau
 mỗi full run hoàn thành; test chỉ để báo cáo, không dùng chọn cấu hình.
-``keep_checkpoints: false`` trong group xóa best checkpoint sau khi đã có kết quả test (D049).
+``keep_checkpoints: false`` trong group xóa best checkpoint sau khi đã có kết quả test (D049);
+run smoke/bench không chấm test nên xóa ngay sau khi train xong.
 """
 import argparse
 import json
@@ -143,8 +144,11 @@ def run_group(group_path, smoke_test=None, *, tracker=TRACKER, set_overrides=Non
                 completed[entry["name"]] = (run_dir, config["experiment_id"])
             if evaluate_test:
                 evaluate_completed_run(run_dir, config, tracker)
-                if not keep_checkpoints and (run_dir / "evaluation/test.json").is_file():
-                    (run_dir / "checkpoints/best.safetensors").unlink()
+            if not keep_checkpoints and run_dir is not None:
+                # Smoke/bench không chấm test nên không cần checkpoint; full chỉ xóa khi đã có kết quả test.
+                profile = load_config(run_dir / "resolved_config.yaml").get("profile")
+                if profile == "smoke" or (run_dir / "evaluation/test.json").is_file():
+                    (run_dir / "checkpoints/best.safetensors").unlink(missing_ok=True)
         except Exception as error:
             if not continue_on_error:
                 raise
