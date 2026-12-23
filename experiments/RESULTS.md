@@ -1,6 +1,8 @@
 # Báo cáo kết quả và luồng trả lời câu hỏi
 
-Cập nhật 2026-12-01. Báo cáo này tách kết quả screening đã có artifact khỏi kết luận cần xác nhận. Metric bên dưới là **validation**, chọn checkpoint theo macro F1; chưa có test finalist được khóa trong scope hiện hành.
+Cập nhật 2026-12-23: kết quả mới nhất ở mục 11; mục 1–10 là hồ sơ các đợt trước.
+
+Mục 1–7 viết ngày 2026-12-01. Báo cáo này tách kết quả screening đã có artifact khỏi kết luận cần xác nhận. Metric bên dưới là **validation**, chọn checkpoint theo macro F1; chưa có test finalist được khóa trong scope hiện hành.
 
 ## 1. Câu hỏi nghiên cứu và phạm vi bằng chứng
 
@@ -260,3 +262,100 @@ Quan sát:
 - Chi phí: thời gian mỗi run gần như không đổi giữa top-1, top-2 và ReLU (head chiếm phần rất nhỏ so với encoder).
 
 Nguồn: `kaggle_outputs/d035/lane_{A,B,C}`; top-2 tham chiếu trong `kaggle_outputs/d028`–`d034`; tracker đã gộp.
+
+## 11. D040–D049: 30 seed và phân tách nguồn gốc khác biệt (đối chiếu artifact 2026-12-23)
+
+Tính lại trực tiếp từ `summary.json`, `evaluation/test.json` và `predictions.json` của từng run (version Kaggle
+54–86), không lấy từ Excel. 655 run full của D040–D049 đã gộp vào tracker: 594 completed, 61 failed. Cả 61 run
+lỗi đều do không tải được `vinai/phobert-base` (gated repo), không phải do kết quả huấn luyện; run thay thế có ID mới
+(D043, D048). Mọi run đủ test khớp tracker và không run nào dừng sớm. Trạng thái `verification` vẫn là `unverified`
+vì chưa đối chiếu W&B; manifest ghi `working_tree_dirty=true` ở mọi run.
+
+Đơn vị: điểm phần trăm macro F1. Hiệu số ghép cặp theo seed. "CI seed" là paired t 95%; "CI bootstrap" lấy lại cả
+seed và mẫu test (2000 lần), nên tính thêm dao động do chọn mẫu test. TOST dùng biên ±1 điểm theo CI seed.
+
+**Số seed đã tăng 10 → 15 → 30 sau khi xem số liệu**, và test đã được xem ở các đợt trước. Vì vậy p-value của
+mục 11.1 không phải p-value của một thiết kế cố định trước. Mục 11.2 có số seed cố định trước (D049).
+
+### 11.1 RQ1: MoE + projection, masked mean, so với head gốc
+
+| Ô | n | Head gốc (test) | MoE (test) | Hiệu số test | CI seed | CI bootstrap | TOST | Hiệu số val [CI seed] |
+|---|---|---|---|---|---|---|---|---|
+| ViHSD full FT | 30 | 65.29 ± 0.67 | 65.14 ± 0.68 | −0.16 | [−0.47, +0.16] | [−0.72, +0.44] | tương đương | +0.23 [−0.10, +0.55] |
+| ViANLI full FT | 30 | 44.29 ± 0.71 | 43.47 ± 1.05 | −0.82 | [−1.29, −0.35] | [−1.86, +0.16] | không đạt | −0.26 [−0.61, +0.09] |
+| SST-2 full FT | 30 | 94.40 ± 0.57 | 94.57 ± 0.41 | +0.17 | [−0.08, +0.42] | [−0.18, +0.58] | tương đương | −0.12 [−0.25, +0.01] |
+| MNLI full FT | 30 | 87.66 ± 0.16 | 87.70 ± 0.15 | +0.04 | [−0.05, +0.13] | [−0.10, +0.19] | tương đương | +0.03 [−0.05, +0.11] |
+| ANLI full FT | 30 | 49.57 ± 0.55 | 49.51 ± 0.57 | −0.06 | [−0.35, +0.23] | [−0.53, +0.38] | tương đương | +0.17 [−0.06, +0.41] |
+| ViHSD frozen | 30 | 53.76 ± 0.75 | 55.89 ± 0.86 | +2.13 | [+1.64, +2.62] | [+0.92, +3.41] | không đạt | +1.95 [+1.56, +2.34] |
+| ViANLI frozen | 25 | 35.74 ± 1.57 | 37.70 ± 1.06 | +1.96 | [+1.14, +2.78] | [−0.20, +3.92] | không đạt | +0.14 [−0.27, +0.56] |
+
+- Full FT: bốn trên năm tập tương đương trong ±1 điểm. ViANLI thấp hơn head gốc theo CI seed, nhưng CI bootstrap còn
+  chứa 0: kết luận đúng cho tập test này, chưa chắc cho mẫu test khác.
+- ViHSD frozen là ô duy nhất MoE cao hơn theo cả hai loại CI và cả validation.
+- ViANLI frozen thiếu seed 43–47 ở cả hai nhánh (exp-162, exp-080) vì lỗi tải model. Lợi thế trên test không thấy ở validation và CI bootstrap
+  chứa 0, nên không dùng làm bằng chứng MoE có lợi.
+
+### 11.2 RQ2: tách routing, pooling và head (full FT)
+
+M-cls: MoE dùng CLS. D: MLP một expert H=2051 cùng tổng tham số. O: head gốc cùng LR head. M-mean: MoE masked mean.
+
+| Phép so | Ô | n | Hiệu số test | CI seed | CI bootstrap | p | TOST | Hiệu số val [CI seed] |
+|---|---|---|---|---|---|---|---|---|
+| **Routing: M-cls − D (chính)** | ViANLI | 30 | +0.20 | [−0.26, +0.65] | [−0.60, +0.98] | 0.383 | tương đương | +0.31 [−0.07, +0.70] |
+| | ViHSD | 30 | +0.02 | [−0.32, +0.37] | [−0.51, +0.53] | 0.897 | tương đương | −0.13 [−0.47, +0.21] |
+| | SST-2 | 15 | −0.10 | [−0.36, +0.16] | [−0.61, +0.36] | 0.418 | tương đương | +0.05 [−0.08, +0.18] |
+| M-cls − O | ViANLI | 30 | +0.44 | [−0.22, +1.09] | [−0.52, +1.34] | 0.183 | tương đương | +0.78 [+0.40, +1.17] |
+| | ViHSD | 30 | −0.10 | [−0.47, +0.28] | [−0.65, +0.44] | 0.611 | tương đương | −0.18 [−0.49, +0.14] |
+| | SST-2 | 15 | −0.19 | [−0.51, +0.12] | [−0.74, +0.32] | 0.211 | tương đương | +0.03 [−0.11, +0.16] |
+| Pooling: M-mean − M-cls | ViANLI | 30 | −0.82 | [−1.35, −0.29] | [−1.85, +0.27] | 0.004 | không đạt | −0.94 [−1.35, −0.53] |
+| | ViHSD | 30 | −0.19 | [−0.54, +0.16] | [−0.74, +0.36] | 0.267 | tương đương | +0.67 [+0.37, +0.97] |
+| | SST-2 | 15 | +0.30 | [−0.08, +0.68] | [−0.25, +0.89] | 0.114 | tương đương | −0.11 [−0.22, +0.01] |
+
+- **Routing:** ở cả ba ô full FT, thay MoE bằng một MLP cùng số tham số cho kết quả tương đương trong ±1 điểm. Không
+  thấy lợi ích của khối nhiều expert. Phép so chính còn ô thứ tư (ViHSD frozen, `d049_sat`) đang chạy; p Holm chỉ tính khi đủ bốn ô.
+- **Pooling trên ViANLI:** MoE masked mean thấp hơn MoE CLS ở cả test và validation, với độ lớn bằng mức thấp hơn head
+  gốc ở 11.1. Khi dùng CLS, MoE không còn thấp hơn. Dữ liệu phù hợp với giải thích mức giảm đến từ pooling, không phải
+  từ MoE. Đối chứng MLP mean pooling (D050-C) kiểm tra trực tiếp điều này.
+- Ảnh hưởng của pooling khác nhau theo tập: trên ViHSD, validation nghiêng về mean nhưng test không cho thấy khác biệt.
+- M-mean chạy ở commit cũ hơn M-cls, nên phép so pooling không cùng commit.
+
+### 11.3 ViHSD: bỏ mẫu test trùng văn bản với train
+
+746/6680 mẫu test trùng train sau khi chuẩn hóa. Tính lại trên 5934 mẫu còn lại:
+
+| Phép so | n | Toàn bộ test | Không trùng | CI seed (không trùng) |
+|---|---|---|---|---|
+| MoE mean − head gốc, full FT | 30 | −0.16 | −0.13 | [−0.47, +0.21] |
+| MoE mean − head gốc, frozen | 30 | +2.13 | +1.61 | [+1.08, +2.14] |
+| Routing: M-cls − D | 30 | +0.02 | +0.02 | [−0.33, +0.37] |
+| M-cls − O | 30 | −0.10 | −0.10 | [−0.49, +0.30] |
+| Pooling: M-mean − M-cls | 30 | −0.19 | −0.19 | [−0.54, +0.15] |
+
+Không kết luận nào đổi chiều; lợi thế khi đóng băng encoder nhỏ hơn khoảng 0.5 điểm.
+
+### 11.4 RQ3: hành vi expert tại best checkpoint, trên validation
+
+Tải đều khi CV = 0 và tải lớn nhất = 0.25. Entropy chia cho ln 4. NMI giữa lớp và expert đã hiệu chỉnh ngẫu nhiên.
+Trung bình ± SD theo seed.
+
+| Cấu hình | n | Balance coef | CV tải | Tải lớn nhất | Entropy / ln 4 | NMI |
+|---|---|---|---|---|---|---|
+| ViHSD full FT, mean (exp-161) | 30 | 0.1 | 0.147 ± 0.078 | 0.292 ± 0.024 | 0.996 ± 0.001 | 0.023 ± 0.012 |
+| ViHSD full FT, CLS (exp-165) | 30 | 0.1 | 0.181 ± 0.083 | 0.308 ± 0.028 | 0.995 ± 0.003 | 0.029 ± 0.013 |
+| ViHSD frozen, mean (exp-158) | 30 | 0.1 | 0.127 ± 0.059 | 0.291 ± 0.022 | 0.885 ± 0.019 | 0.012 ± 0.006 |
+| ViANLI full FT, mean (exp-164) | 30 | 0.1 | 0.142 ± 0.115 | 0.296 ± 0.042 | 0.993 ± 0.004 | 0.009 ± 0.006 |
+| ViANLI full FT, CLS (exp-166) | 30 | 0.1 | 0.123 ± 0.063 | 0.287 ± 0.021 | 0.990 ± 0.008 | 0.009 ± 0.005 |
+| ViANLI frozen, mean (exp-162) | 25 | 0 | 0.723 ± 0.162 | 0.463 ± 0.047 | 0.988 ± 0.007 | 0.002 ± 0.002 |
+| SST-2 full FT, mean (exp-176) | 30 | 0.1 | 0.148 ± 0.064 | 0.300 ± 0.020 | 0.999 ± 0.001 | 0.061 ± 0.056 |
+| SST-2 full FT, CLS (exp-185) | 15 | 0.1 | 0.201 ± 0.093 | 0.308 ± 0.028 | 0.997 ± 0.006 | 0.087 ± 0.070 |
+| MNLI full FT, mean (exp-172) | 30 | 0 | 0.871 ± 0.179 | 0.500 ± 0.000 | 0.582 ± 0.176 | 0.070 ± 0.096 |
+| ANLI full FT, mean (exp-179) | 30 | 0 | 0.887 ± 0.184 | 0.491 ± 0.039 | 0.906 ± 0.057 | 0.007 ± 0.011 |
+
+- Các cấu hình có coef 0.1 đều chia tải gần đều; ba cấu hình có coef 0 đều dồn tải (một expert nhận gần 50% lượt gán,
+  tức mức tối đa của top-2). Coef lại đi cùng tập dữ liệu và chế độ train, nên đây là tương quan; D050-B so coef 0.1 với
+  0 trên cùng tập để kiểm tra trực tiếp.
+- NMI trung bình không quá 0.09 ở mọi cấu hình: chưa thấy expert chuyên theo lớp. Điều này không loại trừ chuyên môn hóa theo tiêu chí khác.
+- Entropy sát tối đa nghĩa là xác suất router gần đều, dù top-2 vẫn chọn expert khác nhau giữa các mẫu.
+
+Nguồn: `kaggle_outputs_restored/` (ngoài Git); bảng đầy đủ tại `experiments/analysis/2026-12-23/`; lệnh:
+`scripts/analyze_paired.py`, `scripts/find_test_overlap.py`, `scripts/analyze_experts.py`.

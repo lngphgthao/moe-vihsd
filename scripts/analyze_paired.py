@@ -23,6 +23,7 @@ COMPARISONS = [
     ("RQ1", False, "MoE mean − head gốc", "mnli", "exp-172", "exp-041"),
     ("RQ1", False, "MoE mean − head gốc", "anli", "exp-179", "exp-044"),
     ("RQ1", False, "MoE mean − head gốc, frozen", "vihsd", "exp-158", "exp-077"),
+    ("RQ1", False, "MoE mean − head gốc, frozen", "vianli", "exp-162", "exp-080"),
     ("D049", True, "Routing: MoE cls − MLP cls", "vianli", "exp-166", "exp-182"),
     ("D049", True, "Routing: MoE cls − MLP cls", "vihsd", "exp-165", "exp-183"),
     ("D049", True, "Routing: MoE cls − MLP cls", "sst2", "exp-185", "exp-186"),
@@ -125,6 +126,24 @@ def bootstrap_ci(pairs, samples, seed=0):
     return 100 * np.quantile(np.concatenate(values), [0.025, 0.975])
 
 
+def exclude_examples(runs, experiments, overlap):
+    """Tính lại macro F1 test sau khi bỏ các chỉ số; trả bản sao chỉ gồm các experiment đã chọn."""
+    labels = np.array(overlap["labels"])
+    keep = np.ones(len(labels), bool)
+    keep[overlap["indices"]] = False
+    result = {}
+    for (experiment, seed), run in runs.items():
+        if experiment not in experiments:
+            continue
+        items = json.loads((run["folder"] / "evaluation/predictions.json").read_text(encoding="utf-8"))["predictions"]
+        if not np.array_equal(labels, [i["label"] for i in items]):
+            raise ValueError(f"{run['run_id']}: thứ tự nhãn test khác dữ liệu")
+        predictions = np.array([[i["prediction"] for i in items]])
+        score = weighted_macro_f1(labels, predictions, keep[None].astype(np.float32))[0, 0]
+        result[experiment, seed] = {**run, "test": float(score)}
+    return result
+
+
 def analyze(runs, margin=1.0, bootstrap=0, comparisons=COMPARISONS):
     rows = []
     for family, primary, name, dataset, a, b in comparisons:
@@ -168,9 +187,17 @@ def main(argv=None):
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--margin", type=float, default=1.0, help="Biên TOST, điểm phần trăm")
     parser.add_argument("--bootstrap", type=int, default=0, help="Số lần bootstrap; 0 là tắt")
+    parser.add_argument("--exclude-test-indices", help="JSON từ find_test_overlap.py; chỉ phân tích dataset tương ứng")
+    parser.add_argument("--dataset", help="Chỉ các phép so của dataset này; bắt buộc khi loại mẫu test")
     args = parser.parse_args(argv)
+    if args.exclude_test_indices and (not args.dataset or args.bootstrap):
+        parser.error("--exclude-test-indices cần --dataset và không dùng cùng --bootstrap")
+    comparisons = [c for c in COMPARISONS if args.dataset in (None, c[3])]
     runs, skipped, duplicates = load_runs(args.runs)
-    rows = analyze(runs, args.margin, args.bootstrap)
+    if args.exclude_test_indices:
+        overlap = json.loads(Path(args.exclude_test_indices).read_text(encoding="utf-8"))
+        runs = exclude_examples(runs, {e for c in comparisons for e in c[4:]}, overlap)
+    rows = analyze(runs, args.margin, args.bootstrap, comparisons)
     output = Path(args.output_dir)
     output.mkdir(parents=True, exist_ok=True)
     with (output / "paired.csv").open("w", encoding="utf-8", newline="") as stream:

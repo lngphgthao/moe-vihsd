@@ -9,67 +9,44 @@ Implementation: [ARCHITECTURE](docs/ARCHITECTURE.md). Bước tiếp theo: [PLAN
 khi thử các thiết kế MoE classifier. Các hướng screening multilingual bên dưới là hồ sơ
 trước quyết định này; không phải bước bắt buộc của kế hoạch hiện hành.
 
-## Tiến độ hiện tại (cập nhật 2026-12-15)
+## Tiến độ hiện tại (cập nhật 2026-12-23)
 
-Số liệu dưới đây lấy từ bản nháp khóa luận thứ 2 (77 trang). Tracker chưa đồng bộ hết và mọi run
-trong đó vẫn ở trạng thái `unverified`.
+Số liệu tính lại từ artifact của từng run; chi tiết và nguồn ở [RESULTS mục 11](experiments/RESULTS.md). Mọi run vẫn
+ở trạng thái `unverified` vì chưa đối chiếu W&B. Bản nháp khóa luận thứ 2 dùng số liệu 11–15 seed cũ hơn.
 
-### Tổng quan
+### Kết quả chính: tinh chỉnh toàn mô hình, 30 seed
 
-| Hạng mục | Trạng thái |
-|---|---|
-| Thực nghiệm | Các vòng D028–D043; đã có kết quả cho phép so chính trên 5 tập, còn thiếu một số ô seed |
-| Báo cáo KLTN | Bản nháp 2 đã có Chương 1–6 và phụ lục; mục 4.9 (ứng dụng minh họa) còn để trống |
-| Demo | Đã có mã Gradio phân loại bình luận ViHSD, xem [demo/README.md](demo/README.md) |
-| Hồ sơ trong repo | Tracker chưa ghi D040–D043; [RESULTS](experiments/RESULTS.md) mới tổng hợp đến D035 |
+Test macro-F1 (thang 0–100), trung bình ± độ lệch chuẩn. MoE có phép chiếu trước router (E=4, top-2, masked mean,
+H=512). Hiệu số = MoE − đầu gốc, ghép cặp theo seed. Tiếng Việt dùng PhoBERT-base, tiếng Anh dùng RoBERTa-base. Test chỉ
+để báo cáo. Số seed đã tăng 10 → 15 → 30 sau khi xem số liệu.
 
-### Kết quả chính: tinh chỉnh toàn mô hình
-
-Macro-F1 (thang 0–100), trung bình ± độ lệch chuẩn. Đầu MoE là biến thể có phép chiếu trước router
-(E=4, top-2, masked mean, H=512). Hiệu số = MoE − đầu gốc, ghép cặp theo seed. Tiếng Việt dùng
-PhoBERT-base, tiếng Anh dùng RoBERTa-base.
-
-Validation:
-
-| Tập | Số cặp seed | Đầu gốc | Đầu MoE | Hiệu số | KTC 95% | Tương đương ±1 điểm (TOST) |
-|---|---:|---:|---:|---:|---|---|
-| ViHSD | 14 | 68,60 ± 0,70 | 68,74 ± 0,58 | +0,14 | [−0,30; +0,57] | có |
-| ViANLI | 14 | 45,11 ± 0,71 | 44,93 ± 0,62 | −0,18 | [−0,76; +0,39] | có |
-| SST-2 | 15 | 95,40 ± 0,16 | 95,32 ± 0,17 | −0,08 | [−0,24; +0,08] | có |
-| ANLI | 15 | 49,25 ± 0,42 | 49,42 ± 0,43 | +0,17 | [−0,21; +0,55] | có |
-| MNLI | 11 | 87,27 ± 0,08 | 87,37 ± 0,18 | +0,10 | [−0,02; +0,23] | có |
-
-Test (chỉ báo cáo, không dùng để chọn):
-
-| Tập | Đầu gốc | Đầu MoE | Hiệu số | KTC 95% | Tương đương ±1 điểm |
+| Tập | Đầu gốc | Đầu MoE | Hiệu số | KTC 95% theo seed | Tương đương ±1 điểm (TOST) |
 |---|---:|---:|---:|---|---|
-| ViHSD | 65,08 ± 0,70 | 65,31 ± 0,66 | +0,23 | [−0,20; +0,66] | có |
-| ViANLI | 44,36 ± 0,60 | 43,84 ± 1,05 | −0,52 | [−1,29; +0,25] | chưa kết luận |
-| SST-2 | 94,47 ± 0,50 | 94,58 ± 0,48 | +0,11 | [−0,33; +0,54] | có |
-| ANLI | 49,56 ± 0,56 | 49,48 ± 0,48 | −0,09 | [−0,51; +0,34] | có |
-| MNLI | 87,62 ± 0,13 | 87,72 ± 0,16 | +0,10 | [−0,03; +0,23] | có |
+| ViHSD | 65,29 ± 0,67 | 65,14 ± 0,68 | −0,16 | [−0,47; +0,16] | có |
+| ViANLI | 44,29 ± 0,71 | 43,47 ± 1,05 | −0,82 | [−1,29; −0,35] | không; MoE thấp hơn |
+| SST-2 | 94,40 ± 0,57 | 94,57 ± 0,41 | +0,17 | [−0,08; +0,42] | có |
+| MNLI | 87,66 ± 0,16 | 87,70 ± 0,15 | +0,04 | [−0,05; +0,13] | có |
+| ANLI | 49,57 ± 0,55 | 49,51 ± 0,57 | −0,06 | [−0,35; +0,23] | có |
 
 ### Các kết quả khác
 
-- **Đóng băng encoder** (validation): MoE cao hơn đầu gốc 1,76 điểm trên ViHSD (14 cặp) và 0,87 điểm
-  trên ViANLI (9 cặp). Đối chứng một expert (một seed) cho thấy phần lớn mức tăng trên ViHSD không cần
-  định tuyến. ViANLI ở chế độ này chỉ quanh mức đoán ngẫu nhiên.
-- **Phép chiếu trước router:** trung bình tăng khoảng 0,3–0,5 điểm validation, khoảng tin cậy còn chứa 0.
+- **Routing:** MoE và một MLP cùng số tham số (cùng CLS) tương đương trong ±1 điểm trên ViANLI, ViHSD (30 seed) và
+  SST-2 (15 seed).
+- **Pooling trên ViANLI:** MoE masked mean thấp hơn MoE CLS 0,82 điểm test. Khi dùng CLS, MoE không thấp hơn đầu gốc.
+- **Đóng băng encoder, ViHSD:** MoE cao hơn đầu gốc 2,13 điểm test (30 seed); bỏ 746 mẫu test trùng train còn 1,61 điểm.
+  Chưa biết phần này đến từ routing hay từ MLP; đối chứng đang chạy.
+- **Hành vi expert:** với hệ số cân bằng tải 0,1, router chia gần đều; các cấu hình dùng hệ số 0 dồn tải vào ít expert.
+  Chưa thấy expert chuyên theo lớp.
 - **Top-1 kiểu Switch và router ReLU** (một seed): không tốt hơn top-2 rõ rệt.
-- **Hành vi expert:** với hệ số cân bằng tải 0,1, router chia gần đều; với 0, tải dồn về ít expert.
-  Các expert không chuyên biệt rõ theo lớp trong cấu hình chính.
-- **Chi phí:** đầu MoE có số tham số gấp khoảng 6,3 lần đầu gốc (tăng khoảng 2,3% toàn mô hình); thời
-  gian chạy và bộ nhớ GPU đỉnh gần như không đổi.
+- **Chi phí:** đầu MoE có số tham số gấp khoảng 6,3 lần đầu gốc (tăng khoảng 2,3% toàn mô hình); thời gian chạy và bộ
+  nhớ GPU đỉnh gần như không đổi.
 
 Kết luận hiện tại: khi tinh chỉnh toàn mô hình, thay đầu phân lớp bằng MoE không tự đem lại cải thiện.
 
 ### Còn lại
 
-- Bổ sung mục 4.9 (demo) trong khóa luận.
-- Đồng bộ tracker và RESULTS với các run D040–D043.
-- Ô seed còn thiếu: cặp seed 42 của ViHSD/ViANLI, bốn cặp MNLI, một phần ViANLI đóng băng.
-- Đối chứng chưa chạy: C2, C3 (MLP một expert cùng dung lượng) và đầu MoE pooling `<s>`; C1 mới chạy
-  đóng băng với một seed.
+- D049 ViHSD đóng băng (`d049_sat`) và D050 (router cố định, hệ số cân bằng 0, MLP mean pooling).
+- Đối chiếu W&B; cập nhật khóa luận theo số liệu 30 seed; mục 4.9 (demo).
 
 ## Hướng dẫn chạy theo từng đợt (hồ sơ)
 
