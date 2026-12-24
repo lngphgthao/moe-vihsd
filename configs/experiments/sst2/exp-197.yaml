@@ -1,0 +1,11 @@
+# D051: một MLP cùng tổng tham số với MoE exp-176, masked mean, SST-2 full FT.
+base_config: exp-176.yaml
+experiment_id: exp-197
+model:
+  head:
+    num_experts: 1
+    expert_hidden_dim: 2051
+    router:
+      top_k: 1
+routing:
+  balance_loss_coef: 0.0

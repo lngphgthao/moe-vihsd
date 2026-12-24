@@ -1,0 +1,11 @@
+# D051: một MLP cùng tổng tham số với MoE exp-199, CLS, SST-2 đóng băng encoder.
+base_config: exp-199.yaml
+experiment_id: exp-200
+model:
+  head:
+    num_experts: 1
+    expert_hidden_dim: 2051
+    router:
+      top_k: 1
+routing:
+  balance_loss_coef: 0.0

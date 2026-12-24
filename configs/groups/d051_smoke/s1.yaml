@@ -1,0 +1,22 @@
+# D051: smoke mỗi config một lần trước khi chạy các lane d051; chỉ dùng với --mode smoke.
+evaluate_test: true
+keep_checkpoints: false
+runs:
+  - run_id: run-1891
+    config: ../../experiments/anli/exp-194.yaml
+    seed: 42
+  - run_id: run-1893
+    config: ../../experiments/mnli/exp-196.yaml
+    seed: 42
+  - run_id: run-1895
+    config: ../../experiments/sst2/exp-174.yaml
+    seed: 42
+  - run_id: run-1897
+    config: ../../experiments/sst2/exp-200.yaml
+    seed: 42
+  - run_id: run-1899
+    config: ../../experiments/sst2/exp-197.yaml
+    seed: 42
+  - run_id: run-1901
+    config: ../../experiments/vihsd/exp-203.yaml
+    seed: 42

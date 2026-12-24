@@ -1,5 +1,36 @@
 # Quyết định hiện hành
 
+## D051 — 2026-12-24: đối chứng một MLP trên ANLI/MNLI, SST-2 đóng băng và router cố định khi đóng băng (RQ1–RQ3)
+
+Người dùng yêu cầu ngày 2026-12-24 dùng gần hết quota 30 giờ của cả ba tài khoản trước 7:00 thứ Bảy 26/12 cho thực nghiệm
+bổ sung; trợ lý chọn nội dung dưới đây. Trần 25 giờ/tuần trong quy tắc tự động hóa được nâng cho tuần này.
+
+Đã xem trước khi quyết định: toàn bộ D049 và D050. D049 không thấy MoE hơn MLP cùng tham số ở bốn ô. D050 không thấy router
+học hơn router cố định (ViANLI +0,03; ViHSD +0,01) và trên MLP, mean trừ CLS là −0,14 ở test ViANLI (validation −0,76).
+Vì vậy D051 mở rộng sang ô chưa có đối chứng, không thêm seed cho ô đã có kết quả.
+
+| Ô | Điều kiện chạy | Seed | Run |
+|---|---|---|---|
+| ANLI full FT | exp-193 MoE CLS, exp-194 MLP CLS, exp-195 MLP mean | 42–56 | 45 |
+| MNLI full FT | exp-196 MLP mean | 42–51 | 10 |
+| SST-2 full FT | exp-197 MLP mean | 42–56 | 15 |
+| SST-2 đóng băng | exp-198 head gốc, exp-174 MoE mean (chạy lại), exp-199 MoE CLS, exp-200 MLP CLS, exp-201 MLP mean | 42–56 | 75 |
+| ViHSD đóng băng | exp-202 MLP CLS, exp-203 MoE coef 0, exp-204 MoE coef 0 và LR router 0 | 42–56 | 45 |
+
+Quyết định, cố định trước khi chạy:
+1. Họ D051-A (chính, Holm trên bảy phép so): MoE trừ MLP cùng tham số, cùng pooling, ở ANLI CLS, ANLI mean, MNLI mean, SST-2 mean,
+   SST-2 đóng băng CLS và mean, ViHSD đóng băng CLS.
+2. Họ D051-B (chính, một phép so): router học trừ router cố định khi đóng băng encoder, ViHSD.
+3. Họ D051-C (mô tả): pooling theo từng loại head; MoE trừ head gốc trên SST-2 đóng băng. Danh sách đầy đủ ở `scripts/analyze_paired.py`.
+4. Metric chính macro F1 test, kèm validation; paired t, CI 95%, TOST ±1 điểm. Không tăng seed theo kết quả. MNLI chỉ 10 seed vì mỗi run
+   khoảng 116 phút và SD hiệu số trước đó khoảng 0,23 điểm.
+5. Lane `configs/groups/d051` (run-1700..1889): a0–a5 acc1, b0–b5 acc2, c0–c5 acc3, mỗi phiên hai lane. Smoke một lần mỗi config bằng
+   `d051_smoke`. Run lỗi chỉ chạy lại bằng ID mới.
+
+Giới hạn: SST-2 đóng băng dùng công thức 20 epoch, LR head 3e-4 của exp-174 vì chi phí; ở seed 42, công thức 50 epoch (exp-173) có
+validation cao hơn, và LR của head gốc không được dò riêng. exp-172, 176, 179, 158, 167, 184, 186 chạy ở commit trước. MNLI chỉ có mean pooling.
+ANLI và MNLI dùng coef 0, nên routing ở đó là routing dồn tải.
+
 ## D050 — 2026-12-23: router học được, balance loss và pooling của MLP (RQ2, RQ3)
 
 Người dùng duyệt kế hoạch và cho dùng cả ba tài khoản ngày 2026-12-23. Toàn bộ 210 run full FT của D049 đã chạy ngày 17/12

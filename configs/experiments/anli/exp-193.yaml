@@ -1,0 +1,6 @@
+# D051: MoE ANLI full FT, pooling CLS; khác exp-179 chỉ ở pooling.
+base_config: exp-179.yaml
+experiment_id: exp-193
+model:
+  head:
+    pooling: cls

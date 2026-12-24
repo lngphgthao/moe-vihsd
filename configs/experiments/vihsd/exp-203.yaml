@@ -1,0 +1,5 @@
+# D051: MoE ViHSD đóng băng encoder, không có balance loss; khác exp-158 chỉ ở hệ số.
+base_config: exp-158.yaml
+experiment_id: exp-203
+routing:
+  balance_loss_coef: 0.0

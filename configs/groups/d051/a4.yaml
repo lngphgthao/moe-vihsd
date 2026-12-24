@@ -1,0 +1,35 @@
+# D051, lane a4: khoảng 7.5 giờ. Mọi điều kiện mới của một dataset và seed nằm cùng lane.
+# Checkpoint bị xóa sau khi test xong để không vượt 20 GB của /kaggle/working. Test chỉ để báo cáo.
+evaluate_test: true
+keep_checkpoints: false
+runs:
+  - run_id: run-1742
+    config: ../../experiments/mnli/exp-196.yaml
+    seed: 43
+  - run_id: run-1743
+    config: ../../experiments/mnli/exp-196.yaml
+    seed: 49
+  - run_id: run-1744
+    config: ../../experiments/vihsd/exp-202.yaml
+    seed: 46
+  - run_id: run-1745
+    config: ../../experiments/vihsd/exp-203.yaml
+    seed: 46
+  - run_id: run-1746
+    config: ../../experiments/vihsd/exp-204.yaml
+    seed: 46
+  - run_id: run-1747
+    config: ../../experiments/sst2/exp-198.yaml
+    seed: 49
+  - run_id: run-1748
+    config: ../../experiments/sst2/exp-174.yaml
+    seed: 49
+  - run_id: run-1749
+    config: ../../experiments/sst2/exp-199.yaml
+    seed: 49
+  - run_id: run-1750
+    config: ../../experiments/sst2/exp-200.yaml
+    seed: 49
+  - run_id: run-1751
+    config: ../../experiments/sst2/exp-201.yaml
+    seed: 49

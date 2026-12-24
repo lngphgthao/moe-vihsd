@@ -1,0 +1,56 @@
+# D051, lane c3: khoảng 7.1 giờ. Mọi điều kiện mới của một dataset và seed nằm cùng lane.
+# Checkpoint bị xóa sau khi test xong để không vượt 20 GB của /kaggle/working. Test chỉ để báo cáo.
+evaluate_test: true
+keep_checkpoints: false
+runs:
+  - run_id: run-1855
+    config: ../../experiments/vihsd/exp-202.yaml
+    seed: 44
+  - run_id: run-1856
+    config: ../../experiments/vihsd/exp-203.yaml
+    seed: 44
+  - run_id: run-1857
+    config: ../../experiments/vihsd/exp-204.yaml
+    seed: 44
+  - run_id: run-1858
+    config: ../../experiments/vihsd/exp-202.yaml
+    seed: 54
+  - run_id: run-1859
+    config: ../../experiments/vihsd/exp-203.yaml
+    seed: 54
+  - run_id: run-1860
+    config: ../../experiments/vihsd/exp-204.yaml
+    seed: 54
+  - run_id: run-1861
+    config: ../../experiments/sst2/exp-198.yaml
+    seed: 43
+  - run_id: run-1862
+    config: ../../experiments/sst2/exp-174.yaml
+    seed: 43
+  - run_id: run-1863
+    config: ../../experiments/sst2/exp-199.yaml
+    seed: 43
+  - run_id: run-1864
+    config: ../../experiments/sst2/exp-200.yaml
+    seed: 43
+  - run_id: run-1865
+    config: ../../experiments/sst2/exp-201.yaml
+    seed: 43
+  - run_id: run-1866
+    config: ../../experiments/sst2/exp-198.yaml
+    seed: 54
+  - run_id: run-1867
+    config: ../../experiments/sst2/exp-174.yaml
+    seed: 54
+  - run_id: run-1868
+    config: ../../experiments/sst2/exp-199.yaml
+    seed: 54
+  - run_id: run-1869
+    config: ../../experiments/sst2/exp-200.yaml
+    seed: 54
+  - run_id: run-1870
+    config: ../../experiments/sst2/exp-201.yaml
+    seed: 54
+  - run_id: run-1871
+    config: ../../experiments/sst2/exp-197.yaml
+    seed: 55

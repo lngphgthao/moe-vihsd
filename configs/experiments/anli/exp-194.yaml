@@ -1,0 +1,11 @@
+# D051: một MLP (E=1, H=2051) cùng tổng tham số với MoE exp-193, CLS, ANLI full FT.
+base_config: exp-193.yaml
+experiment_id: exp-194
+model:
+  head:
+    num_experts: 1
+    expert_hidden_dim: 2051
+    router:
+      top_k: 1
+routing:
+  balance_loss_coef: 0.0

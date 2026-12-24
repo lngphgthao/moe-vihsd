@@ -1,0 +1,5 @@
+# D051: như exp-203, thêm LR router 0 (ma trận router giữ giá trị khởi tạo).
+base_config: exp-203.yaml
+experiment_id: exp-204
+training:
+  router_learning_rate: 0.0
