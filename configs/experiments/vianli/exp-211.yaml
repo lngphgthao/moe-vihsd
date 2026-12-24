@@ -1,0 +1,9 @@
+# D052 (k): top-4, tức mọi expert đều chạy và được trộn bằng softmax. Tải hard luôn đều nên balance loss chỉ còn tác động
+# lên xác suất trung bình của router.
+# ViANLI full FT, pooling CLS; khác exp-166 (top-2, E=4) chỉ ở top_k.
+base_config: exp-166.yaml
+experiment_id: exp-211
+model:
+  head:
+    router:
+      top_k: 4

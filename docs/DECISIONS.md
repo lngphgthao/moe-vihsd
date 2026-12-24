@@ -1,5 +1,47 @@
 # Quyết định hiện hành
 
+## D052 — 2026-12-25: số expert được chọn, router ReLU và số expert (RQ2, RQ3)
+
+Người dùng yêu cầu ngày 2026-12-25 soạn năm điều kiện dưới đây để trả lời "vì sao top-2, vì sao bốn expert" và bỏ top-3, rồi
+duyệt chạy cùng ngày. D052 thay điểm 4 của D049 (không chạy thêm top-1 và ReLU).
+
+Đã xem trước khi quyết định: toàn bộ D049, D050 và sàng lọc D035 (một seed, chưa có projection). E chỉ từng chạy ở 1 (MLP) và 4; k ở 1
+và 2; H của MoE chỉ 512. Kết quả của tham chiếu exp-165/166 và của MLP exp-183/182 đã biết. D050 không thấy router học hơn router cố
+định, nên khác biệt nhỏ giữa các điều kiện là kết quả được dự đoán trước.
+
+| Điều kiện (full FT, CLS, có projection) | ViHSD | ViANLI | Khác tham chiếu (top-2, E=4, H=512) |
+|---|---|---|---|
+| Top-1 kiểu Switch | exp-205 | exp-210 | top_k 1, weight không chuẩn hóa lại |
+| Top-4 (mọi expert) | exp-206 | exp-211 | top_k 4 |
+| Router ReLU, độ thưa 0.5 | exp-207 | exp-212 | router và regularizer (L1 thay balance loss) |
+| E=2, H=1025 | exp-208 | exp-213 | num_experts, expert_hidden_dim; tổng tham số bằng nhau |
+| E=8, H=256 | exp-209 | exp-214 | num_experts, expert_hidden_dim; nhiều hơn 6.148 tham số (dưới 0,2% đầu phân lớp) |
+
+Quyết định, cố định trước khi chạy:
+1. Seed: ViANLI 42–71 (30), ViHSD 42–56 (15), như D050. Không tăng seed theo kết quả. Tổng 225 run.
+2. Họ D052-A (chính, Holm trên sáu phép so): top-1, top-4, ReLU, mỗi điều kiện trừ top-2, trên hai tập. Họ D052-B (chính, Holm trên bốn
+   phép so): E=2 và E=8, mỗi điều kiện trừ E=4. Họ D052-C (mô tả): top-1 trừ top-4; E=2 và E=8 trừ MLP một expert.
+3. Metric chính macro F1 test, kèm validation; paired t, CI 95%, TOST ±1 điểm. Báo kèm tải, entropy và NMI.
+4. Top-2, E=4 vẫn là cấu hình chính dù kết quả thế nào; D052 chỉ đo độ nhạy, không chọn lại cấu hình bằng test.
+5. ReLU dùng biến thể b của D035 (λ ≤ 1, router LR 3e-5): validation cao nhất trong sáu biến thể ở seed 42 trên cả hai tập (ViHSD
+   0.6935, ViANLI 0.4515). Quy tắc chọn của D035 (không expert nào tải dưới 1%) không chọn được biến thể nào; ở đây chấp nhận khả năng dồn tải.
+6. Lane `configs/groups/d052` (run-2000..2224), smoke `d052_smoke` (run-2230..2239). Năm điều kiện của một seed nằm cùng lane. Chỉ chạy
+   lại run lỗi, bằng ID mới.
+
+| Phiên (hai GPU) | Nội dung | Run | Giờ quota ước tính |
+|---|---|---|---|
+| a0, a1 | ViANLI | 150 | 7,4 |
+| b0, b1 | ViHSD 42–49 | 40 | 4,7 |
+| c0, c1 | ViHSD 50–56 | 35 | 4,7 |
+
+Tổng khoảng 16,8 giờ quota, theo thời gian mỗi run đã đo của MoE (ViANLI 5,9 phút, ViHSD 14,2 phút), chưa tính cài đặt và smoke. Chỉ đẩy
+sau khi D051 xong và quota reset (7:00 ngày 26/12).
+
+Giới hạn: H giảm khi E tăng, nên họ B đo việc chia cùng số tham số thành nhiều expert, không tách riêng E và H. Với E=2 top-2 và E=4 top-4,
+mọi expert luôn chạy. Tham số kích hoạt mỗi mẫu khác nhau giữa các điều kiện. Top-1 đổi cả cách nhân weight; ReLU đổi cả regularizer.
+E khác nhau làm khởi tạo khác nhau dù cùng seed. exp-165, 166, 182, 183 chạy ở commit trước. Chưa khảo sát top-3, H khi giữ E=4, và các
+tập tiếng Anh.
+
 ## D051 — 2026-12-24: đối chứng một MLP trên ANLI/MNLI, SST-2 đóng băng và router cố định khi đóng băng (RQ1–RQ3)
 
 Người dùng yêu cầu ngày 2026-12-24 dùng gần hết quota 30 giờ của cả ba tài khoản trước 7:00 thứ Bảy 26/12 cho thực nghiệm

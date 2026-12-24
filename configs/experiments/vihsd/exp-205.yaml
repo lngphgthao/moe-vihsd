@@ -1,0 +1,10 @@
+# D052 (k): top-1 kiểu Switch, weight = xác suất softmax không chuẩn hóa lại (nếu chuẩn hóa thì weight luôn bằng 1 và
+# task loss không tới router).
+# ViHSD full FT, pooling CLS; khác exp-165 (top-2, E=4) chỉ ở top_k và normalize_weights.
+base_config: exp-165.yaml
+experiment_id: exp-205
+model:
+  head:
+    router:
+      top_k: 1
+      normalize_weights: false

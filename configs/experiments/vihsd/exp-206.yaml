@@ -1,0 +1,9 @@
+# D052 (k): top-4, tức mọi expert đều chạy và được trộn bằng softmax. Tải hard luôn đều nên balance loss chỉ còn tác động
+# lên xác suất trung bình của router.
+# ViHSD full FT, pooling CLS; khác exp-165 (top-2, E=4) chỉ ở top_k.
+base_config: exp-165.yaml
+experiment_id: exp-206
+model:
+  head:
+    router:
+      top_k: 4

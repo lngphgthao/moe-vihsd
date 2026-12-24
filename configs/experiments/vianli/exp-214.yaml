@@ -1,0 +1,8 @@
+# D052 (E): 8 expert, H=256; đầu phân lớp nhiều hơn E=4, H=512 6.148 tham số (dưới 0,2%). Top-2.
+# ViANLI full FT, pooling CLS; khác exp-166 (top-2, E=4) ở num_experts và expert_hidden_dim.
+base_config: exp-166.yaml
+experiment_id: exp-214
+model:
+  head:
+    num_experts: 8
+    expert_hidden_dim: 256

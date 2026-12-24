@@ -1,0 +1,8 @@
+# D052 (E): 2 expert, H=1025 để tổng tham số bằng đúng E=4, H=512. Top-2 nên cả hai expert luôn chạy.
+# ViHSD full FT, pooling CLS; khác exp-165 (top-2, E=4) ở num_experts và expert_hidden_dim.
+base_config: exp-165.yaml
+experiment_id: exp-208
+model:
+  head:
+    num_experts: 2
+    expert_hidden_dim: 1025

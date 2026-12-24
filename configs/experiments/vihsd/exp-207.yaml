@@ -1,0 +1,17 @@
+# D052 (k): router ReLU, độ thưa mục tiêu 0.5, công thức biến thể b của D035 (λ ≤ 1, router LR 3e-5).
+# ViHSD full FT, pooling CLS; khác exp-165 (top-2, E=4) ở router và regularizer: L1 có cân bằng tải thay balance loss.
+base_config: exp-165.yaml
+experiment_id: exp-207
+model:
+  head:
+    router:
+      selection: relu
+      top_k: null
+      target_sparsity: 0.5
+      zero_fallback: argmax
+routing:
+  balance_loss_coef: 0.0
+  relu_l1:
+    alpha: 1.2
+    lambda_init: 1.0e-08
+    lambda_max: 1.0

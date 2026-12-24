@@ -1,4 +1,4 @@
-"""So sánh ghép cặp theo seed giữa các experiment từ artifact run (D049, D050).
+"""So sánh ghép cặp theo seed giữa các experiment từ artifact run (D049–D052).
 
 Mỗi phép so: hiệu số trung bình (điểm phần trăm macro F1), sample SD, CI 95% paired t, p hai phía,
 TOST ±margin; Holm trên các phép so chính của từng họ. ``--bootstrap`` thêm CI bootstrap hai tầng
@@ -59,6 +59,22 @@ COMPARISONS = [
     ("D051-C", False, "Pooling: MoE mean − MoE cls, frozen", "sst2", "exp-174", "exp-199"),
     ("D051-C", False, "Pooling: MLP mean − MLP cls, frozen", "sst2", "exp-201", "exp-200"),
     ("D051-C", False, "Pooling: MLP mean − MLP cls, frozen", "vihsd", "exp-184", "exp-202"),
+    ("D052-A", True, "k: top-1 − top-2", "vianli", "exp-210", "exp-166"),
+    ("D052-A", True, "k: top-1 − top-2", "vihsd", "exp-205", "exp-165"),
+    ("D052-A", True, "k: top-4 − top-2", "vianli", "exp-211", "exp-166"),
+    ("D052-A", True, "k: top-4 − top-2", "vihsd", "exp-206", "exp-165"),
+    ("D052-A", True, "Router ReLU − top-2", "vianli", "exp-212", "exp-166"),
+    ("D052-A", True, "Router ReLU − top-2", "vihsd", "exp-207", "exp-165"),
+    ("D052-B", True, "E: 2 − 4", "vianli", "exp-213", "exp-166"),
+    ("D052-B", True, "E: 2 − 4", "vihsd", "exp-208", "exp-165"),
+    ("D052-B", True, "E: 8 − 4", "vianli", "exp-214", "exp-166"),
+    ("D052-B", True, "E: 8 − 4", "vihsd", "exp-209", "exp-165"),
+    ("D052-C", False, "k: top-1 − top-4", "vianli", "exp-210", "exp-211"),
+    ("D052-C", False, "k: top-1 − top-4", "vihsd", "exp-205", "exp-206"),
+    ("D052-C", False, "E: 2 − 1 (MLP)", "vianli", "exp-213", "exp-182"),
+    ("D052-C", False, "E: 2 − 1 (MLP)", "vihsd", "exp-208", "exp-183"),
+    ("D052-C", False, "E: 8 − 1 (MLP)", "vianli", "exp-214", "exp-182"),
+    ("D052-C", False, "E: 8 − 1 (MLP)", "vihsd", "exp-209", "exp-183"),
 ]
 FIELDS = ["family", "primary", "comparison", "dataset", "a", "b", "metric", "n", "mean", "sd", "ci_low", "ci_high",
           "p", "p_holm", "p_tost", "equivalent", "boot_low", "boot_high"]
